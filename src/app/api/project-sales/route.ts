@@ -1,6 +1,6 @@
 import { readSales, initializeSales } from "@/lib/sales-migration.mjs";
 import { requireAdminApiUser } from "@/lib/admin-auth";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient, hasSupabaseServiceRoleEnv } from "@/lib/supabase/admin";
 import { applyChanges, changesSince } from "@/lib/sales-changes.mjs";
 import { visibleSales, mergeSales } from "@/lib/sales-data.mjs";
 import {
@@ -75,6 +75,11 @@ async function sources(full: boolean) {
 async function workspace(request: Request) {
   const { error, user } = await requireAdminApiUser();
   if (error) return error;
+  if (!hasSupabaseServiceRoleEnv()) {
+    console.error("[project-sales] Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
+    return reply({error:"Project Sales is missing its server database configuration. Check the Supabase URL and service role key for this deployment."},503);
+  }
+  let stage="read";
   try {
     const db = createSupabaseAdminClient();
     const actor = user.id;
@@ -84,6 +89,7 @@ async function workspace(request: Request) {
       request.method === "GET" &&
       (user.app_metadata.sales_branches ?? "*") === "*"
     ) {
+      stage="initialize";
       current = await initializeSales(db, actor);
     }
     if (current?.revision == null)
@@ -105,6 +111,7 @@ async function workspace(request: Request) {
       return reply({ error: "Sales access required." }, 403);
     const data = visibleSales(current.data, grants);
     if (request.method === "GET") {
+      stage="sources";
       const response = {
         data,
         revision: current.revision,
@@ -164,11 +171,13 @@ async function workspace(request: Request) {
     }
     if (!Object.keys(changes).length)
       return reply({ revision: current.revision });
+    stage="commit";
     const { data: revision, error: writeError } = await db.rpc(
       "project_sales_commit",
       { expected: current.revision, actor, changes },
     );
     if (writeError) {
+      console.error("[project-sales] Commit failed",writeError.code);
       if (writeError.code === "23503")
         return reply(
           { error: "A linked record is missing or still in use." },
@@ -182,14 +191,18 @@ async function workspace(request: Request) {
       );
     }
     return revision == null ? conflict() : reply({ revision });
-  } catch {
-    return reply(
-      {
-        error:
-          "Cannot access sales tables. Check the project_sales migration and database connection.",
-      },
-      503,
-    );
+  } catch (err) {
+    const code=err instanceof Error && "code" in err?String(err.code):"UNKNOWN";
+    const status=err instanceof Error && "status" in err?Number(err.status):undefined;
+    console.error("[project-sales] Request failed",{stage,code,status});
+    const message=code==="PGRST202"
+      ? "Sales functions are missing. Check the deployment’s Supabase project and migration."
+      : status===401||status===403||code==="42501"
+        ? "Supabase rejected the server credentials or sales permissions. Check the deployment’s service role key."
+        : stage==="sources" ? "Sales records loaded, but the linked CRM, catalog or accounting data could not be prepared."
+        : stage==="initialize" ? "The initial import failed. Check the original workspace and admin list."
+        : "The sales database request failed. Check the server logs and retry.";
+    return reply({error:message},503);
   }
 }
 export { workspace as GET, workspace as PUT };

@@ -1320,11 +1320,7 @@ export function mountSales(root, accountingUrl) {
         "</div></section>",
     );
     root.host.closest("main")?.classList.add("sales-open");
-    setTimeout(
-      () =>
-        $("#modal .modal-content input, #modal .modal-content select")?.focus(),
-      25,
-    );
+    $("#modal .modal-content input:not([type=hidden]), #modal .modal-content select")?.focus({preventScroll:true});
   }
   function closeModal() {
     $("#modal").hidden = true;
@@ -7525,7 +7521,8 @@ export function mountSales(root, accountingUrl) {
       root.querySelector("#import-file").click();
   });
   root.querySelector("#import-file").addEventListener("change", async (e) => {
-    const f = e.target.files[0];
+    const input = e.currentTarget;
+    const f = input.files[0];
     if (!f) return;
     try {
       const b = JSON.parse(await f.text());
@@ -7549,7 +7546,7 @@ export function mountSales(root, accountingUrl) {
     } catch (err) {
       showToast(err.message);
     }
-    e.target.value = "";
+    input.value = "";
   });
   return () => {
     controller.abort();

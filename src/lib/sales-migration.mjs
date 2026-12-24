@@ -4,13 +4,12 @@ import { changesSince } from "./sales-changes.mjs";
 
 /** @param {string|null} [actor] */
 export async function readSales(client, actor = null) {
-  const { data, error } = await client.rpc("project_sales_read", { actor });
+  const { data, error, status } = await client.rpc("project_sales_read", { actor });
   if (error)
-    throw Error(
-      error.code === "PGRST202"
-        ? "Apply the project_sales SQL migration first."
-        : error.message,
-    );
+    throw Object.assign(new Error("Project Sales read failed"), {
+      code: error.code || "RPC_FAILED",
+      status,
+    });
   return data;
 }
 

@@ -31,7 +31,7 @@ export async function startTestServer(){
  try{
  if(path==='/auth/v1/token')return send({access_token:'isolated-test-session',token_type:'bearer',expires_in:3600,refresh_token:'local-fixture',user})
  if(path==='/auth/v1/user')return req.headers.authorization==='Bearer isolated-test-session'?send(user):send({message:'No session'},401)
- if(!path.startsWith('/rest/v1/rpc/'))return send(sources[path.split('/').at(-1)]??[])
+ if(!path.startsWith('/rest/v1/rpc/'))return send((sources[path.split('/').at(-1)]??[]).map(x=>({...x,created_at:'2026-01-01',updated_at:'2026-01-01'})))
  assert.equal(req.headers.apikey,'isolated-server')
  const body=[]
  for await(const b of req)body.push(b)
@@ -46,7 +46,8 @@ export async function startTestServer(){
  const result=await db.query('select public.project_sales_commit($1,$2,$3) as revision',[input.expected,actor,input.changes])
  const revision=result.rows[0].revision
  if(revision)log.push(input.changes)
- send(revision)
+ // pg returns int8 as text, PostgREST encodes it as a JSON number.
+ send(revision===null?null:Number(revision))
  }catch(e){console.error(path,e.message);send({code:e.code,message:e.message},400)}
  }
  const start=async(handler,port)=>{const server=http.createServer(handler);await new Promise((ok,fail)=>server.once('error',fail).listen(port,'127.0.0.1',ok));return server}
