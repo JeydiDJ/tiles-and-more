@@ -78,7 +78,7 @@ function mapProductMedia(row: ProductMediaRow): ProductMedia {
   };
 }
 
-async function getSupabaseProducts() {
+export async function getSupabaseProducts() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("products")
@@ -99,7 +99,8 @@ async function getSupabaseProducts() {
       categories(name,slug),
       product_families(name,slug)
     `)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .abortSignal(AbortSignal.timeout(5000));
 
   if (error) {
     throw new Error(error.message);

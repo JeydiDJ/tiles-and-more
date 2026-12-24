@@ -18,14 +18,22 @@ export function SiteIntro({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const hasSeenIntro = window.sessionStorage.getItem(INTRO_KEY) === "true";
+    let hasSeenIntro = false;
+
+    try {
+      hasSeenIntro = window.sessionStorage.getItem(INTRO_KEY) === "true";
+      window.sessionStorage.setItem(INTRO_KEY, "true");
+    } catch {
+      // Storage can be blocked by browser privacy settings. Keep the page visible.
+      setIntroState("hidden");
+      return;
+    }
 
     if (mediaQuery.matches || hasSeenIntro) {
       setIntroState("hidden");
       return;
     }
 
-    window.sessionStorage.setItem(INTRO_KEY, "true");
     setIntroState("visible");
 
     const setCenteredBox = () => {

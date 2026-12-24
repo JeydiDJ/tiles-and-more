@@ -185,6 +185,7 @@ function getNavIcon(label: string) {
       return <AccountingIcon />;
     case "Preferences":
       return <PreferencesIcon />;
+    case "Project Sales":
     case "Collections":
       return <CollectionIcon />;
     case "Gallery":

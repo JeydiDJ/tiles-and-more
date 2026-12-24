@@ -493,6 +493,9 @@ export function AccountingWorkspace({
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">Accounting Workspace</p>
               <h1 className="mt-2 text-[1.75rem] font-semibold tracking-tight text-[#17141a] sm:text-[2rem]">Accounting</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-[#6f6a75]">Manage accounting periods, review cash movement, and export the statement of accounts.</p>
+              <a href={getAdminRoute("/sales?view=accounting")} className="mt-2 inline-block text-sm font-medium text-[var(--brand)] hover:underline">
+                View sales transactions and compare periods
+              </a>
             </div>
 
             {isDatabaseReady ? (

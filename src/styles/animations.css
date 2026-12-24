@@ -93,15 +93,10 @@
   transform: none;
 }
 
-.site-intro-shell.is-intro-pending {
-  opacity: 0;
-}
-
 .site-intro-shell.is-intro-active {
   animation: site-shell-reveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.42s both;
 }
 
-.site-intro-shell.is-intro-pending [data-intro-logo-target],
 .site-intro-shell.is-intro-active [data-intro-logo-target] {
   opacity: 0;
 }

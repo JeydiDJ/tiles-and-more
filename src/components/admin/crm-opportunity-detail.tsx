@@ -402,7 +402,15 @@ export function CrmOpportunityDetail({
               <h1 className="mt-3 break-words text-[2rem] font-semibold tracking-tight text-[#17141a] sm:text-[2.6rem]">{opportunity.name}</h1>
               <p className="mt-3 break-words text-sm text-[#6f6a75]">{opportunity.accountName} - {formatStageLabel(opportunity.stage)}</p>
             </div>
-            <BackLink href={getAdminRoute(`/crm/${opportunity.accountId}`)} label="Back to Account" />
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                className="rounded-xl bg-[var(--brand)] px-4 py-3 text-sm font-medium text-white hover:bg-[#c81a1d]"
+                href={getAdminRoute(`/sales?opportunity=${encodeURIComponent(opportunity.id)}`)}
+              >
+                Open in Project Sales
+              </Link>
+              <BackLink href={getAdminRoute(`/crm/${opportunity.accountId}`)} label="Back to Account" />
+            </div>
           </div>
         </div>
       </section>

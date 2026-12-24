@@ -1,6 +1,19 @@
 @import "tailwindcss";
 @import "../styles/animations.css";
 
+main.sales-open { overflow: hidden; }
+
+@media print {
+  .admin-theme-root:has(.sales-host), .admin-theme-root:has(.sales-host) > main {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  .admin-theme-root:has(.sales-host) > :not(main) { display: none !important; }
+}
+
 :root {
   --background: #ffffff;
   --surface: #f8f8f8;
