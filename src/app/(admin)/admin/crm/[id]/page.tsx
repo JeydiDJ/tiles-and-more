@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CrmAccountDetail } from "@/components/admin/crm-account-detail";
 import { getAdminRoute } from "@/lib/admin-path";
 import { getCrmAccountById, getCrmContacts, getCrmOpportunities } from "@/services/crm.service";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 function formatCurrency(value: number | null) {
   if (value === null) return "-";
@@ -37,6 +38,9 @@ export default async function AdminCrmAccountDetailPage({ params }: { params: Pr
   if (!account) {
     notFound();
   }
+  const { data: research, error: researchError } = await createSupabaseAdminClient()
+    .from("intelligence_projects").select("source_id,name").eq("account_id", id).order("name");
+  if (researchError) throw new Error(researchError.message);
 
   return (
     <div className="grid gap-6">
@@ -72,6 +76,10 @@ export default async function AdminCrmAccountDetailPage({ params }: { params: Pr
         </div>
       </section>
 
+      {!!research?.length && <section className="rounded-[1.5rem] border border-[#e7e9f2] bg-white p-5 sm:p-6">
+        <h2 className="text-lg font-semibold text-[#17141a]">UAE Project Intelligence</h2>
+        <div className="mt-3 grid gap-2">{research.map((project) => <Link key={project.source_id} href={getAdminRoute(`/intelligence/${project.source_id}`)} className="text-sm text-[var(--brand)]">{project.name} ↗</Link>)}</div>
+      </section>}
       <CrmAccountDetail account={account} contacts={contacts} opportunities={opportunities} />
     </div>
   );

@@ -1,5 +1,7 @@
 import { getAdminRoute } from "@/lib/admin-path";
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { CrmOpportunityDetail } from "@/components/admin/crm-opportunity-detail";
 import {
   getCrmContacts,
@@ -22,5 +24,11 @@ export default async function AdminCrmOpportunityDetailPage({ params }: { params
     getCrmOpportunityAttachments(opportunity.id),
   ]);
 
-  return <CrmOpportunityDetail base={getAdminRoute()} opportunity={opportunity} contacts={contacts} activity={activity} attachments={attachments} />;
+  const { data: research, error: researchError } = await createSupabaseAdminClient()
+    .from("intelligence_projects").select("source_id,name").eq("opportunity_id", id).maybeSingle();
+  if (researchError) throw new Error(researchError.message);
+  return <div className="grid gap-4">
+    {research && <Link href={getAdminRoute(`/intelligence/${research.source_id}`)} className="rounded-xl border border-[#e3e7f0] bg-white px-5 py-3 text-sm text-[var(--brand)]">View UAE research and source evidence for {research.name} ↗</Link>}
+    <CrmOpportunityDetail base={getAdminRoute()} opportunity={opportunity} contacts={contacts} activity={activity} attachments={attachments} />
+  </div>;
 }

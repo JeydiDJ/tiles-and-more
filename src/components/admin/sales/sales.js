@@ -1169,6 +1169,28 @@ export function mountSales(root, accountingUrl) {
           (q.lines || []).map((l) => l.name).join(" "),
         ),
     );
+    const pdfs =
+      kind === "Quotation"
+        ? (sources.opportunityFiles || [])
+            .map((file) => ({
+              ...file,
+              opportunity: sources.projects.find(
+                (project) => project.id === file.opportunityId,
+              ),
+              project: S.projects.find(
+                (project) =>
+                  project.sourceId === file.opportunityId &&
+                  (activeBranch === "all" ||
+                    branchOf(project) ===
+                      (activeBranch === "unassigned" ? "" : activeBranch)),
+              ),
+            }))
+            .filter(
+              (file) =>
+                file.opportunity &&
+                match(file.name, file.opportunity.name, file.opportunity.client),
+            )
+        : [];
     return (
       head(
         page,
@@ -1192,7 +1214,41 @@ export function mountSales(root, accountingUrl) {
             kind === "Estimate" ? "new-estimate" : "new-quote",
             "Create " + kind.toLowerCase(),
           )) +
-      "</div>"
+      "</div>" +
+      (kind === "Quotation" && !restricted
+        ? '<div class="card"><div class="card-head"><div><h2>Opportunity PDFs</h2><p>Files from Accounts. Open the original PDF, then enter its details in a new editable quotation when needed. PDF amounts do not appear in sales totals.</p></div></div>' +
+          (pdfs.length
+            ? table(
+                ["File", "Opportunity", "Added", ""],
+                pdfs.map((file) =>
+                  row(
+                    esc(file.name),
+                    esc(file.opportunity.name),
+                    fmt(file.createdAt?.slice(0, 10)),
+                    '<a class="btn outline small" target="_blank" rel="noopener noreferrer" href="/api/project-sales/opportunity-file?id=' +
+                      encodeURIComponent(file.id) +
+                      '">Open PDF</a> <a class="btn outline small" href="' +
+                      esc(
+                        accountingUrl.replace(/\/accounting$/, "") +
+                          "/crm/opportunities/" +
+                          encodeURIComponent(file.opportunityId),
+                      ) +
+                      '">Opportunity</a>' +
+                      (file.project
+                        ? " " +
+                          btn(
+                            "quote-project",
+                            "Create editable quote",
+                            "outline small",
+                            'data-id="' + esc(file.project.id) + '"',
+                          )
+                        : ""),
+                  ),
+                ),
+              )
+            : '<p class="help">No opportunity PDF files match this search.</p>') +
+          "</div>"
+        : "")
     );
   }
   function supply() {

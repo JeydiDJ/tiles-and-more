@@ -22,7 +22,8 @@ export function adminNavigation(base: string, restricted: boolean) {
       label: "Workspace",
       items: [
         item("Dashboard", ""),
-        item("CRM", "/crm"),
+        item("Accounts", "/crm"),
+        item("Project Intelligence", "/intelligence"),
         item("Calendar", "/calendar"),
         item("Accounting", "/accounting"),
         item("Reports", "/reports"),

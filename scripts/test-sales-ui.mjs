@@ -105,6 +105,7 @@ try {
   if (api) {
     const path = origin + "/api/project-sales";
     assert.equal((await p.request.get(path)).status(), 401);
+    assert.equal((await p.request.get(origin + "/api/project-sales/opportunity-file?id=11111111-1111-4111-8111-111111111111")).status(), 401);
     assert.equal((await p.request.put(path, { data: {} })).status(), 401);
     await p.goto(origin + "/studio-entry/login");
     await loc("[name=email]").fill("demo@example.test");
@@ -244,6 +245,23 @@ try {
   await loc("#f-contactId").selectOption(data.contacts[0].id);
   await save("save-record");
   assert.equal(data.projects[0].name, "Test project");
+  if (api) {
+    await section("Quotations");
+    await loc("#content").getByText("Opportunity PDFs").waitFor();
+    await loc("#content").getByText("Existing quotation.pdf").waitFor();
+    assert.equal(
+      await loc("#content").getByRole("link", { name: "Open PDF" }).getAttribute("href"),
+      "/api/project-sales/opportunity-file?id=11111111-1111-4111-8111-111111111111",
+    );
+    const fileResponse = await p.request.get(
+      origin + "/api/project-sales/opportunity-file?id=11111111-1111-4111-8111-111111111111",
+      { maxRedirects: 0 },
+    );
+    assert.equal(fileResponse.status(), 302);
+    await loc("#content").getByRole("button", { name: "Create editable quote" }).click();
+    assert.equal(await loc("#f-projectId").inputValue(), data.projects[0].id);
+    await act("close-modal");
+  }
   await section("Follow-ups");
   await act("new-followup");
   await loc("#f-title").fill("Call builder");

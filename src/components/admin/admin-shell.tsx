@@ -223,7 +223,10 @@ function getNavIcon(label: string) {
     case "Categories":
       return <CategoryIcon />;
     case "CRM":
+    case "Accounts":
       return <CrmIcon />;
+    case "Project Intelligence":
+      return <ReportsIcon />;
     case "Inbox":
       return <InquiryIcon />;
     case "Calendar":

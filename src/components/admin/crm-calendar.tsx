@@ -11,12 +11,14 @@ type CrmCalendarProps = {
   compact?: boolean;
   base?: string;
   followups?: {id:string;due:string;title:string;done:boolean}[];
+  intelligenceFollowups?: {id:string;due:string;title:string;done:boolean}[];
 };
 
 type CalendarEvent = {
   id: string;
   opportunityId: string;
   followup?: string;
+  intelligence?: string;
   title: string;
   detail: string;
   dateKey: string;
@@ -127,17 +129,22 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute(), followups }: CrmCalendarProps) {
+export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute(), followups, intelligenceFollowups }: CrmCalendarProps) {
   const [source,setSource] = useState("all");
   const events = useMemo(() => {
-    const rows = source==="sales" ? [] : buildEvents(opportunities);
-    if (source!=="crm") for(const f of followups ?? []) rows.push({
+    const rows = source==="all" || source==="crm" ? buildEvents(opportunities) : [];
+    if (source==="all" || source==="sales") for(const f of followups ?? []) rows.push({
       id:"sales-"+f.id, opportunityId:"", followup:f.id, title:f.title,
       detail:f.done ? "Sales follow-up · Complete" : "Sales follow-up · Due",
       dateKey:f.due,timestamp:new Date(f.due+"T12:00:00").getTime(),tone:f.done?"completed":"progress"
     });
+    if (source==="all" || source==="intelligence") for (const f of intelligenceFollowups ?? []) rows.push({
+      id:"intelligence-"+f.id, opportunityId:"", intelligence:f.id, title:f.title,
+      detail:f.done ? "Project Intelligence · Complete" : "Project Intelligence · Follow-up due",
+      dateKey:f.due, timestamp:new Date(f.due+"T12:00:00").getTime(), tone:f.done?"completed":"progress"
+    });
     return rows;
-  },[opportunities,followups,source]);
+  },[opportunities,followups,intelligenceFollowups,source]);
   const today = new Date();
   const todayKey = toDateKey(today);
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(today));
@@ -167,8 +174,8 @@ export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute
       <div className="flex flex-col gap-4 border-b border-[#edf0f6] bg-[#fafbfe] px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">{compact ? "Account Calendar" : "Calendar Workspace"}</p>
-          {followups && <select aria-label="Calendar source" className="mt-2 rounded-xl border bg-white p-2 text-sm" value={source} onChange={e=>setSource(e.target.value)}>
-            <option value="all">All activity</option><option value="crm">Accounts only</option><option value="sales">Sales follow-ups</option>
+          {(followups || intelligenceFollowups) && <select aria-label="Calendar source" className="mt-2 rounded-xl border bg-white p-2 text-sm" value={source} onChange={e=>setSource(e.target.value)}>
+            <option value="all">All activity</option><option value="crm">Accounts only</option>{followups && <option value="sales">Sales follow-ups</option>}{intelligenceFollowups && <option value="intelligence">Project Intelligence</option>}
           </select>}
           <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#17141a]">{compact ? "Opportunity Snapshot" : "Opportunity Activity Calendar"}</h2>
           <p className="mt-1 text-sm text-[#6f6a75]">
@@ -258,7 +265,7 @@ export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute
           {visibleAgenda.length > 0 ? (
             <div className="mt-4 grid gap-3">
               {visibleAgenda.map((event) => (
-                <Link key={event.id} href={event.followup ? base+"/sales?view=follow-ups&record="+encodeURIComponent(event.followup) : base+"/crm/opportunities/"+event.opportunityId} className="rounded-[1.1rem] border border-[#e7e9f2] bg-white p-3 transition hover:border-[#cfd5e2] hover:bg-[#fcfcfe]">
+                <Link key={event.id} href={event.intelligence ? base+"/intelligence/"+encodeURIComponent(event.intelligence) : event.followup ? base+"/sales?view=follow-ups&record="+encodeURIComponent(event.followup) : base+"/crm/opportunities/"+event.opportunityId} className="rounded-[1.1rem] border border-[#e7e9f2] bg-white p-3 transition hover:border-[#cfd5e2] hover:bg-[#fcfcfe]">
                   <div className="grid gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-[#17141a]">{event.title}</p>

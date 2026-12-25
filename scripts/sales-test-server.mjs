@@ -58,6 +58,15 @@ export async function startTestServer() {
         stage: "bidding",
       },
     ],
+    crm_opportunity_attachments: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        opportunity_id: "op1",
+        file_name: "Existing quotation.pdf",
+        file_type: "application/pdf",
+        storage_path: "opportunities/op1/quotation.pdf",
+      },
+    ],
     accounting_periods: [
       { id: "period", label: "Integration period", sales_collected: 123 },
     ],
@@ -96,10 +105,16 @@ export async function startTestServer() {
           ? send(user)
           : send({ message: "No session" }, 401);
       if (path.startsWith("/storage/v1/object/") && req.method === "POST") {
+        if (path.includes("/sign/")) {
+          assert.ok(["isolated-server", "isolated-public"].includes(req.headers.apikey));
+          return send({ signedURL: "/storage/v1/object/sign/crm-files/opportunities/op1/quotation.pdf?token=fixture" });
+        }
         assert.equal(req.headers.authorization, "Bearer isolated-test-session");
         for await (const chunk of req) assert.ok(chunk.length);
         return send({ Key: path });
       }
+      if (path === "/rest/v1/crm_opportunity_attachments" && new URL(req.url, "http://localhost").searchParams.has("id"))
+        return send(sources.crm_opportunity_attachments[0]);
       if (path === "/rest/v1/website_content") {
         if (req.method === "POST") {
           assert.equal(req.headers.apikey, "isolated-server");

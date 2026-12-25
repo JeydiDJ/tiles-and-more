@@ -25,17 +25,34 @@ function reply(data: unknown, status = 200) {
 
 async function sources(full: boolean) {
   const unavailable: string[] = [];
-  const optional = async <T>(name: string, query: Promise<T[]>) =>
-    query.catch(() => {
+  const optional = async <T>(name: string, query: PromiseLike<T[]>) =>
+    Promise.resolve(query).catch(() => {
       unavailable.push(name);
       return [];
     });
-  const [products, accounts, contacts, projects, periods] = await Promise.all([
+  const [products, accounts, contacts, projects, periods, opportunityFiles] = await Promise.all([
     optional("Catalog", getSupabaseProducts()),
     full ? optional("Accounts", getCrmAccounts()) : [],
     full ? optional("Contacts", getCrmContacts()) : [],
     full ? optional("Projects", getCrmOpportunities(undefined, false)) : [],
     full ? optional("Accounting", getAccountingPeriods()) : [],
+    full
+      ? optional(
+          "Opportunity PDFs",
+          createSupabaseAdminClient()
+            .from("crm_opportunity_attachments")
+            .select("id,opportunity_id,file_name,file_type,created_at")
+            .order("created_at", { ascending: false })
+            .then(({ data, error }) => {
+              if (error) throw error;
+              return (data ?? []).filter(
+                (file) =>
+                  file.file_type === "application/pdf" ||
+                  file.file_name?.toLowerCase().endsWith(".pdf"),
+              );
+            }),
+        )
+      : [],
   ]);
   const companies = new Map(accounts.map((a) => [a.id, a]));
   return {
@@ -68,6 +85,14 @@ async function sources(full: boolean) {
       contact: p.primaryContactId,
       notes: p.notes,
     })),
+    opportunityFiles: opportunityFiles
+      .filter((file) => projects.some((project) => project.id === file.opportunity_id))
+      .map((file) => ({
+        id: file.id,
+        opportunityId: file.opportunity_id,
+        name: file.file_name,
+        createdAt: file.created_at,
+      })),
     periods: periods.map((p) => ({
       label: p.label,
       start: p.periodStart,

@@ -8,6 +8,8 @@ Apply [the website content migration](../supabase/migrations/20261224100000_webs
 
 ## Day-to-day workflow
 
+The **Quotations** tab also lists PDF files attached to Accounts opportunities. Open an original PDF there or use **Create editable quote** after linking that opportunity to a Project Sales project. PDF files remain documents. Enter their line items and values in the editor when they should contribute to sales totals, orders and invoices. The PDF list is available to full sales administrators because Accounts attachments are outside branch scoped sales access.
+
 1. In **Accounts**, open an opportunity and select **Open in Project Sales**. Review the project and save it. You can also start from Projects or **Project Contacts** and select an existing record. Sales products use a similar picker for website products. The picker copies values and keeps the source ID. Use **Refresh linked details** to review current values. A sale retains its own specifications, costs, selling prices and contact details when the original changes.
 2. Prepare an estimate or quotation. Review discounts, currency and tax. Print the customer preview to PDF. Accept a quotation to prepare customer and supplier orders. Accounts shows the accepted reference for a linked opportunity while preserving its manually entered stage. Calendar includes sales follow-ups, with a filter for accounts or sales.
 3. Create the invoice and delivery receipt. **Post** an issued invoice to record the receivable. Record customer receipts and supplier payments against the appropriate invoice or bill. Remove allocations before unposting.
