@@ -139,6 +139,37 @@ try {
     }
   }
   if (api) {
+    const rail = p.locator("aside.admin-sidebar");
+    for (const theme of ["light", "dark"]) {
+      await p.evaluate(
+        (t) => (document.documentElement.dataset.adminTheme = t),
+        theme,
+      );
+      assert.equal(
+        await rail.evaluate((el) => getComputedStyle(el).backgroundColor),
+        "rgb(38, 39, 43)",
+      );
+      const ratio = await link("Invoices").evaluate((el) => {
+        const luminance = (color) =>
+          color
+            .match(/\d+/g)
+            .slice(0, 3)
+            .reduce((total, v, i) => {
+              const x = Number(v) / 255;
+              return (
+                total +
+                [0.2126, 0.7152, 0.0722][i] *
+                  (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)
+              );
+            }, 0);
+        return (
+          (luminance(getComputedStyle(el).color) + 0.05) /
+          (luminance(getComputedStyle(el.closest("aside")).backgroundColor) +
+            0.05)
+        );
+      });
+      assert.ok(ratio >= 4.5, theme + " sidebar contrast");
+    }
     await link("Invoices").click();
     await loc("#active-branch").waitFor();
     assert.equal(await loc("#section").inputValue(), "Invoices");
@@ -147,9 +178,16 @@ try {
     await loc("#active-branch").waitFor();
     assert.equal(await loc("#section").inputValue(), "Invoices");
     const search = p.getByRole("searchbox", { name: "Search admin menu" });
-    for (const [query, title] of [["accounts","Accounts"],["crm","Accounts"],["project contacts","Project Contacts"]]) {
+    for (const [query, title] of [
+      ["accounts", "Accounts"],
+      ["crm", "Accounts"],
+      ["project contacts", "Project Contacts"],
+    ]) {
       await search.fill(query);
-      assert.equal(await menu.getByRole("link", { name: title, exact: true }).count(), 1);
+      assert.equal(
+        await menu.getByRole("link", { name: title, exact: true }).count(),
+        1,
+      );
     }
     await search.fill("invent");
     assert.equal(await menu.getByRole("link").count(), 1);
@@ -159,7 +197,9 @@ try {
     assert.equal(await loc("#section").inputValue(), "Invoices");
   } else await p.goto(url);
   await loc("#active-branch").waitFor();
-  const screens = await p.locator("#section option").evaluateAll(options => options.map(option => option.value));
+  const screens = await p
+    .locator("#section option")
+    .evaluateAll((options) => options.map((option) => option.value));
   assert.equal(screens.length, 23);
   if (api) {
     for (const screen of screens) {
@@ -404,8 +444,15 @@ try {
   console.log("Verified report values after reload and six CSV downloads");
   if (api) {
     const path = origin + "/api/project-sales";
+    const first = await (await p.request.get(path)).json();
+    const headers = { "x-sales-snapshot": first.key };
+    const repeated = await (await p.request.get(path, { headers })).json();
+    assert.equal(repeated.reuse, true);
+    assert.equal(repeated.data, undefined);
     api.user.app_metadata.sales_branches = ["uae"];
-    const scoped = await (await p.request.get(path)).json();
+    const scoped = await (await p.request.get(path, { headers })).json();
+    assert.notEqual(scoped.key, first.key);
+    assert.ok(!scoped.reuse);
     assert.equal(scoped.data.projects.length, 0);
     assert.equal(scoped.sources.contacts.length, 0);
     assert.equal(scoped.data.branches.length, 1);
@@ -431,13 +478,57 @@ try {
       Gallery: "Gallery",
       Preferences: "Admin Workspace Theme",
     })) {
+      await p.evaluate((target) => {
+        document.addEventListener(
+          "click",
+          () => {
+            const start = performance.now();
+            const sample = () => {
+              const ms = Math.round(performance.now() - start);
+              const visible = (el) => el && el.getClientRects().length > 0;
+              if (
+                !window.feedback &&
+                document.querySelector(".admin-link-pending")
+              )
+                window.feedback = ms;
+              if (
+                [...document.querySelectorAll("main h1,main h2")].some(
+                  (el) => el.textContent.trim() === target && visible(el),
+                )
+              )
+                window.ready = ms;
+              else if (ms < 5000) requestAnimationFrame(sample);
+            };
+            window.feedback = window.ready = 0;
+            requestAnimationFrame(sample);
+          },
+          { once: true, capture: true },
+        );
+      }, heading);
+      const offset = api.requests.length;
+      if (process.env.TEST_HOVER_MS) {
+        await link(name).hover();
+        await p.waitForTimeout(Number(process.env.TEST_HOVER_MS));
+      }
+      const warmed = api.requests.length - offset;
       await link(name).click();
       await link(name).and(p.locator("[aria-current=page]")).waitFor();
       await p
         .getByRole("heading", { name: heading, exact: true })
         .first()
         .waitFor();
-      console.log("Opened", name);
+      await p.waitForFunction(() => window.ready > 0);
+      console.log(
+        "Opened",
+        name,
+        await p.evaluate(() => [window.feedback, window.ready]),
+        "prefetch requests",
+        warmed,
+      );
+      assert.ok(
+        !api.requests.slice(offset).includes("project_sales_read"),
+        name + " loaded the entire sales workspace",
+      );
       if (name === "CRM") {
         await p.goto(origin + "/studio-entry/crm/opportunities/op1");
         await p
@@ -513,7 +604,15 @@ try {
         }
       }
     }
+    const returning = p.waitForResponse(
+      (r) =>
+        r.url() === origin + "/api/project-sales" &&
+        r.request().method() === "GET",
+    );
     await link("Projects").click();
+    const reply = await returning;
+    if (reply.request().headers()["x-sales-snapshot"])
+      assert.equal((await reply.json()).reuse, true);
     await loc("#active-branch").waitFor();
     assert.equal(await loc("#section").inputValue(), "Projects");
     console.log(
@@ -538,7 +637,18 @@ try {
     "Verified branch rejection, linked dispatch and estimate provenance",
   );
   if (api) {
+    const path = origin + "/api/project-sales";
+    const { key } = await (await p.request.get(path)).json();
     await api.seedLegacy();
+    const fresh = await (
+      await p.request.get(path, { headers: { "x-sales-snapshot": key } })
+    ).json();
+    assert.ok(
+      !fresh.reuse && fresh.data.followups.some((f) => f.id === "old-link"),
+    );
+    console.log(
+      "Verified snapshot reuse, changed permissions and stale revision rejection",
+    );
     api.user.app_metadata.sales_branches = ["uae"];
     await p.goto(url + "?view=follow-ups&record=old-link");
     await loc("#f-title").fill("Legacy edit");
@@ -572,7 +682,7 @@ try {
   await p.setViewportSize({ width: 375, height: 810 });
   if (api) {
     await p.getByRole("button", { name: "Open menu" }).click();
-    assert.equal(await menu.getByRole("link").count(),33);
+    assert.equal(await menu.getByRole("link").count(), 33);
     await link("Quotations").click();
     assert.equal(await loc("#section").inputValue(), "Quotations");
     await p.waitForFunction(

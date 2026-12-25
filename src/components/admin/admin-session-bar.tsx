@@ -8,10 +8,10 @@ type AdminSessionBarProps = {
 
 export function AdminSessionBar({ email, compact = false }: AdminSessionBarProps) {
   return (
-    <div className={cn("text-sm text-[#6f6a75]", compact && "text-center")}>
+    <div className={cn("text-sm text-[#dedee3]", compact && "text-center")}>
       <p
         title={email}
-        className={cn("truncate font-medium text-[#17141a]", compact && "text-xs uppercase tracking-[0.14em]")}
+        className={cn("truncate font-medium text-white", compact && "text-xs uppercase tracking-[0.14em]")}
       >
         {compact ? "User" : (email ?? "Signed in")}
       </p>
@@ -20,10 +20,10 @@ export function AdminSessionBar({ email, compact = false }: AdminSessionBarProps
           type="submit"
           aria-label="Sign out"
           className={cn(
-            "inline-flex cursor-pointer items-center justify-center text-xs font-medium uppercase tracking-[0.14em] text-[#17141a] transition hover:text-[var(--brand)]",
+            "inline-flex cursor-pointer items-center justify-center text-xs font-medium uppercase tracking-[0.14em] text-white transition hover:text-[#ff999c]",
             compact
-              ? "rounded-full border border-[#e7e9f2] px-3 py-2 hover:border-[#cfd5e2]"
-              : "border-b border-[#17141a]/25 px-0 py-2 hover:border-[var(--brand)]",
+              ? "rounded-full border border-[#66686e] px-3 py-2 hover:border-[#cfd5e2]"
+              : "border-b border-[#67686f] px-0 py-2 hover:border-[#ff999c]",
           )}
         >
           {compact ? "Out" : "Sign Out"}

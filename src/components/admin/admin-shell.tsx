@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import AdminLoading from "./admin-loading";
 import { AdminSessionBar } from "@/components/admin/admin-session-bar";
 import { adminNavigation } from "@/config/nav";
 import { salesTitles, salesView } from "@/config/sales-navigation.mjs";
@@ -243,8 +244,38 @@ function getNavIcon(label: string) {
   }
 }
 
+function NavigationProgress() {
+  const {pending}=useLinkStatus();
+  return pending ? <span role="status" className="admin-link-pending ml-auto h-4 w-4 shrink-0 rounded-full border-2 border-white/40 border-t-white motion-safe:animate-spin"><span className="sr-only">Loading page</span></span> : null;
+}
+
 export function AdminShell({ children, userEmail, base, restricted, noSales }: AdminShellProps) {
   const pathname = usePathname();
+  const router=useRouter();
+  const timer=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [warmHref,setWarmHref]=useState("");
+  const prefetched=useRef(false);
+  function cancelWarmup(){clearTimeout(timer.current);}
+  function warm(href:string, skip:boolean){
+    cancelWarmup();
+    if(skip)return;
+    timer.current=setTimeout(()=>{
+      prefetched.current=true;
+      setWarmHref(href);
+    },65);
+  }
+  useEffect(()=>{
+    function invalidate(){
+      cancelWarmup();
+      if(prefetched.current){
+        prefetched.current=false;
+        setWarmHref("");
+        router.refresh();
+      }
+    }
+    window.addEventListener("sales-saved",invalidate);
+    return ()=>{cancelWarmup();window.removeEventListener("sales-saved",invalidate);};
+  },[router]);
   const params = useSearchParams();
   const isSales = pathname === base + "/sales" || pathname === "/admin/sales";
   const current = salesView(params).slug;
@@ -362,7 +393,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
       <aside
         inert={!isLargeScreen && !mobileNavOpen}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[85vw] max-w-[320px] flex-col border-r border-[#e7e9f2] bg-[#ffffff] px-4 py-4 text-[#231f20] transition-transform duration-200 sm:px-4 lg:static lg:h-screen lg:min-h-0 lg:w-auto lg:max-w-none lg:translate-x-0 lg:overflow-hidden",
+          "admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[85vw] max-w-[320px] flex-col border-r border-[#45464a] bg-[#26272b] px-4 py-4 text-[#f6f6f7] transition-transform duration-200 sm:px-4 lg:static lg:h-screen lg:min-h-0 lg:w-auto lg:max-w-none lg:translate-x-0 lg:overflow-hidden",
           mobileNavOpen ? "translate-x-0" : "-translate-x-full",
           isLargeScreen && collapsed && "cursor-e-resize",
         )}
@@ -386,7 +417,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
         >
           <Link href={base} className="transition hover:opacity-92">
             <div className={cn("flex items-center", isDesktopExpanded ? "gap-3" : "justify-center")}>
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#eceef5] bg-[#f7f8fc] shadow-[0_8px_24px_rgba(35,31,32,0.06)]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#57585f] bg-[#f1f1f3] shadow-[0_8px_24px_rgba(35,31,32,0.06)]">
                 <Image
                   src="/logo/tilesandmore-logo.png"
                   alt="Tiles and More logo"
@@ -398,8 +429,8 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
               </div>
               {isDesktopExpanded ? (
                 <div className="min-w-0 whitespace-nowrap">
-                  <p className="text-[11px] uppercase tracking-[0.24em] text-[#8a8793]">Tiles & More</p>
-                  <p className="mt-1 whitespace-nowrap text-xl font-semibold tracking-tight text-[#17141a]">Admin</p>
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-[#ceced4]">Tiles & More</p>
+                  <p className="mt-1 whitespace-nowrap text-xl font-semibold tracking-tight text-white">Admin</p>
                 </div>
               ) : null}
             </div>
@@ -411,7 +442,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close menu"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#eceef5] bg-[#f7f8fc] text-[#5b5763] transition hover:border-[#d8dce8] hover:bg-white lg:hidden"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[#52535a] bg-[#35363b] text-[#f5f5f7] transition hover:border-[#74767e] hover:bg-[#46474e] lg:hidden"
               >
                 <CloseIcon />
               </button>
@@ -423,7 +454,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                   setIsDesktopHoveringNav(false);
                 }}
                 aria-label="Collapse menu"
-                className="hidden h-11 w-11 items-center justify-center rounded-2xl border border-[#eceef5] bg-[#f7f8fc] text-[#5b5763] transition hover:border-[#d8dce8] hover:bg-white lg:inline-flex"
+                className="hidden h-11 w-11 items-center justify-center rounded-2xl border border-[#52535a] bg-[#35363b] text-[#f5f5f7] transition hover:border-[#74767e] hover:bg-[#46474e] lg:inline-flex"
               >
                 <CollapseIcon />
               </button>
@@ -432,7 +463,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
         </div>
 
         {isDesktopExpanded ? (
-          <label className="mb-3 flex shrink-0 items-center gap-2 rounded-xl border border-[#e7e9f2] bg-[#f7f8fc] px-3 py-2 text-[#77737e] focus-within:border-[var(--brand)]">
+          <label className="mb-3 flex shrink-0 items-center gap-2 rounded-xl border border-[#53545b] bg-[#1c1d20] px-3 py-2 text-[#c3c4cc] focus-within:border-[#ff8588]">
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
@@ -455,7 +486,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                 }
                 if (event.key === "Enter") menu.current?.querySelector("a")?.click();
               }}
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-[#b7b8bf] outline-none"
             />
           </label>
         ) : (
@@ -476,11 +507,11 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
           {groups.map((group) => (
             <div key={group.label} role="group" aria-label={group.label} className="mb-4 last:mb-0">
               {isDesktopExpanded ? (
-                <p className="sticky top-0 z-10 bg-white px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[.14em] text-[#77737e]">
+                <p className="sticky top-0 z-10 bg-[#26272b] px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[.14em] text-[#c3c4cc]">
                   {group.label}
                 </p>
               ) : (
-                <hr className="mb-2 border-[#edf0f6]" />
+                <hr className="mb-2 border-[#484950]" />
               )}
               {group.items.map((item) => {
                 const active = item.view
@@ -490,12 +521,18 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch={false}
+                    prefetch={warmHref===item.href && !active && !(item.view && isSales)}
+                    onMouseEnter={()=>warm(item.href,active || (!!item.view && isSales))}
+                    onMouseLeave={cancelWarmup}
+                    onFocus={()=>warm(item.href,active || (!!item.view && isSales))}
+                    onBlur={cancelWarmup}
                     aria-current={active ? "page" : undefined}
                     aria-label={titles[item.label] || item.label}
                     title={titles[item.label] || item.label}
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      cancelWarmup();
+                      setWarmHref("");
                       event.stopPropagation();
                       if (item.view && isSales) {
                         event.preventDefault();
@@ -507,35 +544,37 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                       setMobileNavOpen(false);
                     }}
                     className={cn(
-                      "group relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 font-medium transition-colors hover:bg-[#f6f7fb] focus-visible:outline-[var(--brand)]",
+                      "group relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 font-medium transition-colors hover:bg-[#393a40] focus-visible:outline-[#ff999c]",
                       !isDesktopExpanded && "justify-center",
-                      active ? "bg-[#fff0f1] text-[#bf1c24]" : "text-[#595562] hover:text-[#17141a]",
+                      active ? "bg-[#523438] text-white" : "text-[#eeeef1] hover:text-white",
                     )}
                   >
-                    {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-[var(--brand)]" />}
+                    {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-[#ff7176]" />}
                     <span
                       className={cn(
-                        "shrink-0 group-hover:text-[var(--brand)]",
-                        active ? "text-[var(--brand)]" : "text-[#898592]",
+                        "shrink-0 group-hover:text-white",
+                        active ? "text-[#ff9397]" : "text-[#c3c4cc]",
                       )}
                     >
                       {getNavIcon(item.label)}
                     </span>
                     {isDesktopExpanded && <span>{titles[item.label] || item.label}</span>}
+                    <NavigationProgress />
                   </Link>
                 );
               })}
             </div>
           ))}
-          {!groups.length && <p className="px-3 py-4 text-sm text-[#77737e]">No matching pages</p>}
+          {!groups.length && <p className="px-3 py-4 text-sm text-[#c3c4cc]">No matching pages</p>}
         </nav>
-        <div className="mt-auto shrink-0 border-t border-[#edf0f6] pt-3">
+        <div className="mt-auto shrink-0 border-t border-[#484950] pt-3">
           <AdminSessionBar email={userEmail} compact={isLargeScreen && !isDesktopExpanded} />
         </div>
       </aside>
 
       <main className="min-w-0 min-h-0 overflow-y-auto p-4 sm:p-5 lg:p-8">
-        <div className="mx-auto max-w-[1500px]">{children}</div>
+        <div className="admin-page-placeholder mx-auto max-w-[1500px]"><AdminLoading /></div>
+        <div className="admin-page-body mx-auto max-w-[1500px]">{children}</div>
       </main>
     </div>
   );

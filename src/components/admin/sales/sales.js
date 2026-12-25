@@ -10,6 +10,17 @@ import { emptySales, mergeSales } from "../../../lib/sales-data.mjs";
 import { changesSince, submitChanges } from "../../../lib/sales-changes.mjs";
 
 // Keep the client's document editor, print layouts and event delegation local to this mount.
+// One short-lived, in-memory snapshot. Never read it without a fresh API authorization.
+let recent;
+let expiry;
+function remember(key, data) {
+  clearTimeout(expiry);
+  recent = key ? { key, data: structuredClone(data) } : undefined;
+  if (recent)
+    expiry = setTimeout(() => {
+      recent = undefined;
+    }, 60000);
+}
 export function mountSales(root, accountingUrl) {
   const controller = new AbortController(),
     { signal } = controller;
@@ -61,7 +72,9 @@ export function mountSales(root, accountingUrl) {
  </div>
 
  </div>
- <div id="content" class="content">Opening project sales…</div></div>
+ <div id="content" class="content"><div role="status" class="sales-loading">
+  Opening project sales…<div></div><div></div><div></div>
+ </div></div></div>
  <div id="modal" class="modal-backdrop" hidden></div><div id="toast" role="status"></div><div id="print-area"></div>`;
   function renderNavigation() {
     const groups = navGroups.map(([label, items]) => [
@@ -369,14 +382,19 @@ export function mountSales(root, accountingUrl) {
   }
   async function load() {
     try {
+      const cached = recent;
       const r = await fetch("/api/project-sales", {
+        headers: cached ? { "x-sales-snapshot": cached.key } : {},
         cache: "no-store",
         signal,
       });
       if (!r.ok) throw Error((await r.json()).error || "Unable to open sales");
       const j = await r.json();
       if (signal.aborted) return;
-      S = normalizeWorkspace(j.data);
+      if (j.reuse && (!cached || cached.key !== j.key))
+        throw Error("Reload the sales workspace.");
+      S = normalizeWorkspace(j.reuse ? structuredClone(cached.data) : j.data);
+      if (!j.reuse) remember(j.key, S);
       rev = j.revision;
       sources = j.sources;
       restricted = j.restricted;
@@ -469,6 +487,8 @@ export function mountSales(root, accountingUrl) {
         );
       if (!r.ok) throw Error((await r.json()).error || "Save failed");
       const j = await r.json();
+      remember();
+      window.dispatchEvent(new Event("sales-saved"));
       if (signal.aborted) return false;
       S = next;
       rev = j.revision;

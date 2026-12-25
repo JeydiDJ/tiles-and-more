@@ -41,26 +41,19 @@ function formatStageLabel(stage: CrmOpportunityStage) {
 const reportTimestamp = cache(() => Date.now());
 
 export default async function AdminReportsPage() {
-  const [products, categories, accounts, opportunities, projectLeads, inquiries] = await Promise.all([
+  const [products, categories, accounts, opportunities, projectLeads, inquiries,sales,periods] = await Promise.all([
     getProducts(),
     getCategories(),
     getCrmAccounts(),
     getCrmOpportunities(),
     getProjectLeads().catch(() => []),
     getInquiries().catch(() => []),
+    adminSales("counts"),
+    hasSupabaseEnv()?getAccountingPeriods().catch(()=>null):null,
   ]);
 
-  let accountingReady = hasSupabaseEnv();
-  let accountingPeriods = [] as Awaited<ReturnType<typeof getAccountingPeriods>>;
-
-  if (accountingReady) {
-    try {
-      accountingPeriods = await getAccountingPeriods();
-    } catch {
-      accountingReady = false;
-    }
-  }
-
+  const accountingReady=periods!==null;
+  const accountingPeriods=periods??[];
   const accounting = getAccountingSummary(accountingPeriods);
   const openStages: CrmOpportunityStage[] = ["new_lead", "opportunity", "bidding", "negotiation", "awarded", "ongoing"];
   const openOpportunities = opportunities.filter((item) => openStages.includes(item.stage));
@@ -312,13 +305,13 @@ export default async function AdminReportsPage() {
     },
   };
 
-  const sales=await adminSales();
+
   return <div className="grid gap-5">
     {sales && <section className="flex flex-wrap items-center gap-4 rounded-2xl border bg-white p-5 text-sm">
       <strong>Project sales · All available branches</strong>
       {[
-        ["quotations",sales.data.quotes.filter(q=>q.kind==="Quotation" && q.status==="Accepted").length+" accepted quotations"],
-        ["follow-ups",sales.data.followups.filter(f=>!f.done).length+" open follow-ups"],
+        ["quotations",sales.acceptedCount+" accepted quotations"],
+        ["follow-ups",sales.openCount+" open follow-ups"],
         ["sales-report","Sales report"],["accounting","Sales ledger"],["profitability","Project profitability"]
       ].map(([slug,label])=><Link key={slug} className="font-medium text-[var(--brand)]" href={getAdminRoute("/sales?view="+slug)}>{label}</Link>)}
     </section>}

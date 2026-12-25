@@ -23,7 +23,7 @@ function ProductMetric({
 }
 
 export default async function AdminProductsPage() {
-  const products = await getProducts();
+  const [products,sales] = await Promise.all([getProducts(),adminSales()]);
   const brandCount = new Set(products.map((product) => product.brandName)).size;
   const categoryCount = new Set(products.map((product) => product.category)).size;
   const withImagesCount = products.filter((product) => Boolean(product.imageUrl)).length;
@@ -68,7 +68,7 @@ export default async function AdminProductsPage() {
       </section>
 
       {products.length > 0 ? (
-        <AdminProductsTable base={getAdminRoute()} products={products} sales={!!(await adminSales())} />
+        <AdminProductsTable base={getAdminRoute()} products={products} sales={!!sales} />
       ) : (
         <div className="rounded-[1.5rem] border border-[#e7e9f2] bg-white px-6 py-10 text-sm text-[#6f6a75] shadow-[0_10px_24px_rgba(35,31,32,0.04)]">
           No products added yet.

@@ -1,8 +1,9 @@
+import { cache } from "react";
 import { NextResponse } from "next/server";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function getAdminUser() {
+export const getAdminUser = cache(async function getAdminUser() {
   if (!hasSupabaseEnv()) {
     throw new Error("Supabase env vars are missing.");
   }
@@ -13,7 +14,7 @@ export async function getAdminUser() {
   } = await supabase.auth.getUser();
 
   return user;
-}
+});
 
 export async function requireAdminUser(message = "Unauthorized") {
   const user = await getAdminUser();

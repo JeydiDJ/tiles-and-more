@@ -63,6 +63,7 @@ export async function startTestServer() {
     ],
   };
   const log = [];
+  const requests = [];
   await db.query(
     "select public.project_sales_commit(1,$1,$2,array[$1::uuid])",
     [actor, changesSince(null, emptySales())],
@@ -72,6 +73,11 @@ export async function startTestServer() {
       .rows[0].result;
   const serve = async (req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
+    requests.push(path.split("/").at(-1));
+    if (process.env.TEST_DELAY_MS)
+      await new Promise((resolve) =>
+        setTimeout(resolve, Number(process.env.TEST_DELAY_MS)),
+      );
     const send = (x, status = 200) => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(x));
@@ -131,6 +137,13 @@ export async function startTestServer() {
       for await (const b of req) body.push(b);
       const input = JSON.parse(Buffer.concat(body).toString());
       assert.equal(input.actor, actor);
+      if (path.endsWith("/admin_sales_summary")) {
+        const result = await db.query(
+          "select public.admin_sales_summary($1,$2,$3) as result",
+          [actor, input.scope, input.section],
+        );
+        return send(result.rows[0].result);
+      }
       if (path.endsWith("/project_sales_read")) return send(await read());
       if (path.endsWith("/project_sales_part")) {
         const { token, seq, chunk, finish } = input;
@@ -175,6 +188,7 @@ export async function startTestServer() {
   const web = await start(app.getRequestHandler(), 57843);
   return {
     user,
+    requests,
     read,
     seedLegacy: async () => {
       const { data, revision } = await read();

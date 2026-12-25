@@ -32,3 +32,9 @@ Export a JSON backup in the original offline browser. As a full admin, back up t
 - With Chrome and `playwright-core` available, `node scripts/test-sales-ui.mjs` runs the sales UI in an isolated browser with intercepted fixture requests. It never writes to Supabase.
 - `npm run build` checks the production application.
 
+
+## Admin navigation performance
+
+Apply [the summary migration](../supabase/migrations/20261224110000_admin_sales_summary.sql) after the Project Sales schema. The service-only function supplies access checks, accepted quotation references, dashboard counts, calendar activities and daily PHP payment totals. Earlier schemas still work through the full read until the function is available.
+
+The editor loads the linked workspace together for cross-document operations. A single in-memory copy can be reused for 60 seconds after the server rechecks the user, branch grants and database revision. Source data is refreshed separately. A save invalidates the copy and any sidebar prefetch. Nothing is persisted in browser storage.

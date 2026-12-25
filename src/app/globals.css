@@ -4,13 +4,28 @@
 main.sales-open { overflow: hidden; }
 
 .admin-theme-root aside nav a { scroll-margin-block: 2.25rem 0.5rem; }
-html[data-admin-theme="dark"] .admin-theme-root aside nav a[aria-current="page"] {
-  background: #36232c !important;
+/* The navigation rail keeps its own palette in both workspace themes. */
+.admin-sidebar {
+  color-scheme: dark;
+  scrollbar-color: #75767e #26272b;
 }
-html[data-admin-theme="dark"] .admin-theme-root aside nav a:not([aria-current]):hover {
-  background: #252d3a !important;
+/* The sidebar can show progress without suspending the destination route. */
+.admin-page-placeholder { display:none; }
+.admin-sidebar:has(.admin-link-pending) + main > .admin-page-placeholder {
+  display:block;
 }
-
+.admin-sidebar:has(.admin-link-pending) + main > .admin-page-body { display:none; }
+.admin-sidebar nav a:has(.admin-link-pending) {
+  background: #523438;
+  color: white;
+  box-shadow: inset 3px 0 #ff7176;
+}
+.admin-sidebar nav:has(.admin-link-pending) a[aria-current]:not(:has(.admin-link-pending)) {
+  background: transparent;
+}
+.admin-sidebar nav:has(.admin-link-pending) a[aria-current] > .absolute { display:none; }
+.admin-sidebar nav a.justify-center .admin-link-pending { position:absolute; right:0; }
+.admin-sidebar :is(button,a):focus-visible {outline:2px solid #ff999c; outline-offset:-2px;}
 @media print {
   .admin-theme-root:has(.sales-host), .admin-theme-root:has(.sales-host) > main {
     display: block !important;
@@ -240,21 +255,21 @@ html[data-admin-theme="dark"] .admin-theme-root {
   color: #eef2f7 !important;
 }
 
-html[data-admin-theme="dark"] .admin-theme-root aside,
+html[data-admin-theme="dark"] .admin-theme-root aside:not(.admin-sidebar),
 html[data-admin-theme="dark"] .admin-theme-root main,
 html[data-admin-theme="dark"] .admin-theme-root section,
 html[data-admin-theme="dark"] .admin-theme-root article,
-html[data-admin-theme="dark"] .admin-theme-root form,
+html[data-admin-theme="dark"] .admin-theme-root form:not(.admin-sidebar form),
 html[data-admin-theme="dark"] .admin-theme-root table,
 html[data-admin-theme="dark"] .admin-theme-root thead,
 html[data-admin-theme="dark"] .admin-theme-root tbody {
   color: #eef2f7 !important;
 }
 
-html[data-admin-theme="dark"] .admin-theme-root aside,
+html[data-admin-theme="dark"] .admin-theme-root aside:not(.admin-sidebar),
 html[data-admin-theme="dark"] .admin-theme-root section,
 html[data-admin-theme="dark"] .admin-theme-root article,
-html[data-admin-theme="dark"] .admin-theme-root form,
+html[data-admin-theme="dark"] .admin-theme-root form:not(.admin-sidebar form),
 html[data-admin-theme="dark"] .admin-theme-root [class*="bg-white"],
 html[data-admin-theme="dark"] .admin-theme-root [class*="bg-[#faf"],
 html[data-admin-theme="dark"] .admin-theme-root [class*="bg-[#f8"],
@@ -286,7 +301,7 @@ html[data-admin-theme="dark"] .admin-theme-root [class*="text-[#5b5763]"] {
   color: #aeb7c5 !important;
 }
 
-html[data-admin-theme="dark"] .admin-theme-root input,
+html[data-admin-theme="dark"] .admin-theme-root input:not(.admin-sidebar input),
 html[data-admin-theme="dark"] .admin-theme-root textarea,
 html[data-admin-theme="dark"] .admin-theme-root select {
   background: #0f141b !important;
@@ -294,7 +309,7 @@ html[data-admin-theme="dark"] .admin-theme-root select {
   color: #eef2f7 !important;
 }
 
-html[data-admin-theme="dark"] .admin-theme-root input::placeholder,
+html[data-admin-theme="dark"] .admin-theme-root input:not(.admin-sidebar input)::placeholder,
 html[data-admin-theme="dark"] .admin-theme-root textarea::placeholder {
   color: #7f8a9b !important;
 }

@@ -4,7 +4,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { getAdminRoute } from "@/lib/admin-path";
 import { createPageMetadata } from "@/lib/seo";
 import { hasSupabaseEnv } from "@/lib/supabase/config";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAdminUser } from "@/lib/admin-auth";
 
 export const metadata: Metadata = createPageMetadata({
   title: "Admin",
@@ -30,10 +30,7 @@ export default async function AdminWorkspaceLayout({
   let noSales = false;
 
   if (hasSupabaseEnv()) {
-    const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAdminUser();
 
     userEmail = user?.email;
     const grant = user?.app_metadata.sales_branches;

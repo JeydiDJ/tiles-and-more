@@ -85,13 +85,14 @@ function getStageTone(stage: CrmOpportunityStage) {
 }
 
 export default async function AdminDashboardPage() {
-  const [products, accounts, opportunities] = await Promise.all([
+  const [products, accounts, opportunities,sales] = await Promise.all([
     getProducts(),
     getCrmAccounts(),
     getCrmOpportunities(),
+    adminSales("counts"),
   ]);
 
-  const sales = await adminSales();
+
   const recentProducts = products.slice(0, 5);
   const imageCoverageCount = products.filter((product) => product.imageUrl).length;
   const imageCoverageRate = products.length > 0 ? Math.round((imageCoverageCount / products.length) * 100) : 0;
@@ -169,7 +170,7 @@ export default async function AdminDashboardPage() {
 
         <div className="flex flex-wrap gap-2 border-b border-[#edf0f6] px-4 py-3 sm:px-6 lg:px-7">
           <span className="inline-flex items-center rounded-full bg-[#17141a] px-3 py-1.5 text-xs font-medium text-white">Workspace home</span>
-          {sales && <Link className="rounded-full border bg-white px-3 py-1.5 text-xs font-medium text-[var(--brand)]" href={getAdminRoute("/sales?view=follow-ups")}>{sales.data.followups.filter(f=>!f.done).length} open sales follow-ups</Link>}
+          {sales && <Link className="rounded-full border bg-white px-3 py-1.5 text-xs font-medium text-[var(--brand)]" href={getAdminRoute("/sales?view=follow-ups")}>{sales.openCount} open sales follow-ups</Link>}
           <span className="inline-flex items-center rounded-full border border-[#e4e7ef] bg-white px-3 py-1.5 text-xs font-medium text-[#6f6a75]">
             {accounts.length} active accounts
           </span>

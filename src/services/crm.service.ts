@@ -561,10 +561,10 @@ export async function deleteCrmContact(id: string) {
   }
 }
 
-async function withSalesStatus(rows: CrmOpportunity[]) {
-  const sales = await adminSales();
+function withSalesStatus(rows: CrmOpportunity[], sales: Awaited<ReturnType<typeof adminSales>>) {
+  const accepted=new Map(sales?.accepted);
   return rows.map(row => {
-    const code = sales?.accepted.get(row.id);
+    const code = accepted.get(row.id);
     return code ? {...row, acceptedQuote:code, manualQuotationFinished:row.quotationFinished, quotationFinished:true} : row;
   });
 }
@@ -584,14 +584,14 @@ export async function getCrmOpportunities(accountId?: string, includeSales=true)
     query = query.eq("account_id", accountId);
   }
 
-  const { data, error } = await query;
+  const [{data,error},sales] = await Promise.all([query,includeSales?adminSales("accepted"):null]);
 
   if (error) {
     throw new Error(error.message);
   }
 
   const rows=(data ?? []).map((row) => mapOpportunity(row as CrmOpportunityRow));
-  return includeSales ? withSalesStatus(rows) : rows;
+  return sales ? withSalesStatus(rows,sales) : rows;
 }
 
 export async function getCrmOpportunityById(id: string) {
@@ -600,17 +600,17 @@ export async function getCrmOpportunityById(id: string) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const [{data,error},sales] = await Promise.all([supabase
     .from("crm_opportunities")
     .select("*, account:crm_accounts(name), primary_contact:crm_contacts(full_name)")
     .eq("id", id)
-    .maybeSingle();
+    .maybeSingle(),adminSales("accepted")]);
 
   if (error) {
     throw new Error(error.message);
   }
 
-  return data ? (await withSalesStatus([mapOpportunity(data as CrmOpportunityRow)]))[0] : null;
+  return data ? withSalesStatus([mapOpportunity(data as CrmOpportunityRow)],sales)[0] : null;
 }
 
 export async function createCrmOpportunity(input: CrmOpportunityInput) {

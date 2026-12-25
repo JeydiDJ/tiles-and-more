@@ -1551,3 +1551,17 @@ summary {
 #toast {
   pointer-events: none;
 }
+
+.sales-loading {
+  display: grid;
+  gap: 18px;
+  color: inherit;
+  font-size: 14px;
+}
+.sales-loading div {
+  height: 100px;
+  background: #9799a51a;
+  border: 1px solid #9799a526;
+  border-radius: 22px;
+}
+.sales-loading div:last-child { height: 260px; }
