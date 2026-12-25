@@ -292,7 +292,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
     Reports: "Business Reports",
     Accounting: "Cash Flow",
   };
-  const groups = adminNavigation(base, restricted)
+  const groups = adminNavigation(base, restricted, noSales)
     .filter(group=>!noSales || !group.items[0]?.view)
     .map((g) => ({ ...g, items: g.items.filter((i) => (g.label + " " + i.label + " " + (titles[i.label] || "")).toLowerCase().includes(needle)) }))
     .filter((g) => g.items.length);
@@ -524,7 +524,7 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch={warmHref===item.href && !active && !(item.view && isSales)}
+                    prefetch={active || (item.view && isSales) ? false : warmHref === item.href ? true : item.view ? false : null}
                     onMouseEnter={()=>warm(item.href,active || (!!item.view && isSales))}
                     onMouseLeave={cancelWarmup}
                     onFocus={()=>warm(item.href,active || (!!item.view && isSales))}

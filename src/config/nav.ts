@@ -15,7 +15,7 @@ export const legalNav = [
   { href: "/terms", label: "Terms" },
 ];
 
-export function adminNavigation(base: string, restricted: boolean) {
+export function adminNavigation(base: string, restricted: boolean, noSales = false) {
   const item = (label: string, path: string, view = "") => ({ label, href: base + path, view });
   return [
     {
@@ -27,12 +27,13 @@ export function adminNavigation(base: string, restricted: boolean) {
         item("Calendar", "/calendar"),
         item("Accounting", "/accounting"),
         item("Reports", "/reports"),
+        ...(!restricted && !noSales ? [item("Branches", "/sales" + salesQuery("Branches"), "branches")] : []),
       ],
     },
     ...salesGroups.map((group) => ({
       label: group.label,
       items: group.items
-        .filter((v) => !restricted || v.slug !== "branches")
+        .filter((v) => v.slug !== "branches")
         .map((v) => item(v.name, "/sales" + salesQuery(v.name), v.slug)),
     })),
     {

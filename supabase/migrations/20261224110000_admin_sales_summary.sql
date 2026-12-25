@@ -1,5 +1,5 @@
 -- Narrow reads for non-editor pages. Only the server may supply trusted grants.
-create function public.admin_sales_summary(actor uuid, scope text[], section text)
+create or replace function public.admin_sales_summary(actor uuid, scope text[], section text)
 returns jsonb language plpgsql stable security invoker set search_path = '' as $$
 declare
   result jsonb;
