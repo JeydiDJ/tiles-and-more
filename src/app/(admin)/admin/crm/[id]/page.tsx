@@ -48,7 +48,7 @@ export default async function AdminCrmAccountDetailPage({ params }: { params: Pr
               <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[#17141a] sm:text-[2.6rem]">{account.name}</h1>
               <p className="mt-3 text-sm text-[#6f6a75]">{[account.city, account.industry, account.phone || account.email].filter(Boolean).join(" - ") || "No account details yet."}</p>
             </div>
-            <BackLink href={getAdminRoute("/crm")} label="Back to CRM" />
+            <BackLink href={getAdminRoute("/crm")} label="Back to Accounts" />
           </div>
         </div>
 

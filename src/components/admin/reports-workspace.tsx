@@ -820,7 +820,7 @@ export function ReportsWorkspace({ data }: ReportsWorkspaceProps) {
     () => [
       { id: "overview" as const, label: "Overview" },
       { id: "public" as const, label: "Public Site" },
-      { id: "crm" as const, label: "CRM" },
+      { id: "crm" as const, label: "Accounts" },
       { id: "accounting" as const, label: "Accounting" },
       { id: "leads" as const, label: "Leads" },
     ],
@@ -836,12 +836,12 @@ export function ReportsWorkspace({ data }: ReportsWorkspaceProps) {
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">Reports</p>
               <h1 className="mt-2 text-[1.75rem] font-semibold tracking-tight text-[#17141a] sm:text-[2rem]">Business Reporting</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-[#6f6a75]">
-                Clear reporting tabs for the public site, CRM, accounting, and incoming leads.
+                Clear reporting tabs for the public site, accounts, accounting, and incoming leads.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href={getAdminRoute("/crm")} className="inline-flex items-center justify-center rounded-xl border border-[#e7e9f2] bg-white px-5 py-3 text-sm font-medium text-[#17141a] transition hover:border-[#d9dce8] hover:text-[var(--brand)]">
-                Open CRM
+                Open Accounts
               </Link>
               <Link href={getAdminRoute("/accounting")} className="inline-flex items-center justify-center rounded-xl bg-[var(--brand)] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_24px_rgba(237,35,37,0.18)] transition hover:bg-[#c81a1d]">
                 Open Accounting
@@ -873,8 +873,8 @@ export function ReportsWorkspace({ data }: ReportsWorkspaceProps) {
             </div>
           </ReportPanel>
 
-          <ReportPanel title="CRM Snapshot" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open CRM</Link>}>
-            <RechartsStageMetricChart items={data.crm.stageSummary} title="Opportunities by Stage" subtitle="How many opportunities are currently in each CRM stage." metric="count" />
+          <ReportPanel title="Account Snapshot" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open Accounts</Link>}>
+            <RechartsStageMetricChart items={data.crm.stageSummary} title="Opportunities by Stage" subtitle="How many opportunities are currently in each pipeline stage." metric="count" />
           </ReportPanel>
 
           <ReportPanel title="Accounting Snapshot" action={<Link href={getAdminRoute("/accounting")} className="text-sm font-medium text-[var(--brand)]">Open accounting</Link>}>
@@ -917,7 +917,7 @@ export function ReportsWorkspace({ data }: ReportsWorkspaceProps) {
 
       {activeTab === "crm" ? (
         <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-          <ReportPanel title="CRM Summary">
+          <ReportPanel title="Account Summary">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {data.crm.summary.map((card) => (
                 <ReportCard key={card.label} {...card} />
@@ -937,7 +937,7 @@ export function ReportsWorkspace({ data }: ReportsWorkspaceProps) {
             <RechartsBarChart items={data.crm.pipelineAccounts} title="Top Accounts by Pipeline" subtitle="Accounts ranked by open opportunity value." formatValue={formatCurrency} />
           </ReportPanel>
 
-          <ReportPanel title="Detailed CRM Report">
+          <ReportPanel title="Detailed Account Report">
             <DetailedList items={data.crm.stalledItems} empty="No stalled items at the moment." />
           </ReportPanel>
         </div>

@@ -152,7 +152,7 @@ export default async function AdminDashboardPage() {
               <p className="text-[11px] uppercase tracking-[0.24em] text-[#9793a0]">Dashboard</p>
               <h1 className="mt-3 text-[1.8rem] font-semibold tracking-tight text-[#17141a] sm:text-[2.15rem]">Operations Overview</h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6f6a75] sm:leading-7">
-                A cleaner operations view for catalog activity, pipeline value, and the CRM items that need attention.
+                Review catalog activity, pipeline value and accounts that need attention.
               </p>
             </div>
 
@@ -180,10 +180,10 @@ export default async function AdminDashboardPage() {
 
         <div className="grid gap-4 px-4 py-5 sm:px-6 lg:px-7 lg:grid-cols-3 xl:grid-cols-6">
           <MetricLink label="Products" value={String(products.length)} note={products.length > 0 ? "Catalog entries available." : "No products added yet."} href={getAdminRoute("/products")} cta="Open products" />
-          <MetricLink label="CRM Accounts" value={String(accounts.length)} note={accounts.length > 0 ? `${opportunities.length} linked opportunities across the account base.` : "No CRM accounts added yet."} href={getAdminRoute("/crm")} cta="Open CRM" />
+          <MetricLink label="Accounts" value={String(accounts.length)} note={accounts.length > 0 ? `${opportunities.length} linked opportunities across the account base.` : "No CRM accounts added yet."} href={getAdminRoute("/crm")} cta="Open Accounts" />
           <MetricLink label="Pipeline Value" value={formatCurrency(pipelineValue)} note="Estimated value across open opportunities." href={getAdminRoute("/crm")} cta="Review pipeline" className="xl:col-span-2" valueClassName="whitespace-nowrap text-[1.65rem] sm:text-[1.9rem]" />
           <MetricLink label="Awaiting Quotation" value={String(awaitingQuotationCount)} note={awaitingQuotationCount > 0 ? "Open items still missing a finished quotation." : "No quotation bottlenecks right now."} href={getAdminRoute("/crm")} cta="Check watchlist" />
-          <MetricLink label="Stalled Deals" value={String(stalledOpportunityCount)} note={stalledOpportunityCount > 0 ? "No CRM updates in the last 14 days." : "Recent activity looks healthy."} href={getAdminRoute("/crm")} cta="Inspect stalled" />
+          <MetricLink label="Stalled Deals" value={String(stalledOpportunityCount)} note={stalledOpportunityCount > 0 ? "No account updates in the last 14 days." : "Recent activity looks healthy."} href={getAdminRoute("/crm")} cta="Inspect stalled" />
         </div>
       </section>
 
@@ -245,7 +245,7 @@ export default async function AdminDashboardPage() {
             )}
           </Panel>
 
-          <Panel title="Recent CRM Activity" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">View pipeline</Link>}>
+          <Panel title="Recent Account Activity" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">View pipeline</Link>}>
             {recentCrmActivity.length > 0 ? (
               <div className="grid gap-0">
                 {recentCrmActivity.map((item) => (
@@ -262,13 +262,13 @@ export default async function AdminDashboardPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-[#6f6a75]">No CRM opportunity activity yet.</p>
+              <p className="text-sm text-[#6f6a75]">No opportunity activity yet.</p>
             )}
           </Panel>
         </div>
 
         <div className="grid gap-6">
-          <Panel title="CRM Pipeline Snapshot" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open CRM</Link>}>
+          <Panel title="Opportunity Pipeline" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open Accounts</Link>}>
             {stageValueSummary.length > 0 ? (
               <div className="grid gap-3">
                 {stageValueSummary.map((item) => (
@@ -312,7 +312,7 @@ export default async function AdminDashboardPage() {
             )}
           </Panel>
 
-          <Panel title="Stalled Opportunities" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open CRM</Link>}>
+          <Panel title="Stalled Opportunities" action={<Link href={getAdminRoute("/crm")} className="text-sm font-medium text-[var(--brand)]">Open Accounts</Link>}>
             {stalledOpportunities.length > 0 ? (
               <div className="grid gap-0">
                 {stalledOpportunities.map((item) => (

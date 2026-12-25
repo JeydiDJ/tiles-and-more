@@ -166,9 +166,9 @@ export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute
     <section className="overflow-hidden rounded-[1.5rem] border border-[#e3e7f0] bg-white shadow-[0_12px_26px_rgba(35,31,32,0.04)]">
       <div className="flex flex-col gap-4 border-b border-[#edf0f6] bg-[#fafbfe] px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">{compact ? "CRM Calendar" : "Calendar Workspace"}</p>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">{compact ? "Account Calendar" : "Calendar Workspace"}</p>
           {followups && <select aria-label="Calendar source" className="mt-2 rounded-xl border bg-white p-2 text-sm" value={source} onChange={e=>setSource(e.target.value)}>
-            <option value="all">All activity</option><option value="crm">CRM only</option><option value="sales">Sales follow-ups</option>
+            <option value="all">All activity</option><option value="crm">Accounts only</option><option value="sales">Sales follow-ups</option>
           </select>}
           <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#17141a]">{compact ? "Opportunity Snapshot" : "Opportunity Activity Calendar"}</h2>
           <p className="mt-1 text-sm text-[#6f6a75]">
@@ -181,7 +181,7 @@ export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute
             href={base+"/crm"}
             className="inline-flex items-center justify-center rounded-full border border-[#e7e9f2] bg-white px-4 py-2 text-xs font-medium text-[#17141a] transition hover:border-[#cfd5e2] hover:text-[var(--brand)]"
           >
-            Open CRM
+            Open Accounts
           </Link>
         ) : null}
       </div>
@@ -272,7 +272,7 @@ export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute
               ))}
             </div>
           ) : (
-            <div className="mt-4 rounded-[1.1rem] border border-dashed border-[#d9dde7] bg-white px-4 py-6 text-sm text-[#6f6a75]">No CRM activity recorded for this date.</div>
+            <div className="mt-4 rounded-[1.1rem] border border-dashed border-[#d9dde7] bg-white px-4 py-6 text-sm text-[#6f6a75]">No activity recorded for this date.</div>
           )}
           {compact ? (
             <Link href={getAdminRoute("/calendar")} className="mt-4 inline-flex items-center justify-center rounded-full border border-[#e7e9f2] bg-white px-4 py-2 text-xs font-medium text-[#17141a] transition hover:border-[#cfd5e2] hover:text-[var(--brand)]">

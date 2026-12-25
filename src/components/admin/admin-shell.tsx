@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdminSessionBar } from "@/components/admin/admin-session-bar";
 import { adminNavigation } from "@/config/nav";
-import { salesView } from "@/config/sales-navigation.mjs";
+import { salesTitles, salesView } from "@/config/sales-navigation.mjs";
 import { cn } from "@/lib/utils";
 
 type AdminShellProps = {
@@ -251,10 +251,12 @@ export function AdminShell({ children, userEmail, base, restricted, noSales }: A
   const [filter, setFilter] = useState("");
   const menu = useRef<HTMLElement>(null);
   const needle = filter.trim().toLowerCase();
-  const titles: Record<string,string> = {
-    Dashboard:"Site dashboard",Overview:"Sales overview","Executive dashboard":"Executive dashboard",
-    Reports:"Business reports",Accounting:"Cash flow","Accounting report":"Sales ledger",
-    "Purchase orders":"Supplier POs",Products:"Website products","Product selections":"Sales products",
+  const titles: Record<string, string> = {
+    ...salesTitles,
+    CRM: "Accounts",
+    Products: "Website products",
+    Reports: "Business Reports",
+    Accounting: "Cash Flow",
   };
   const groups = adminNavigation(base, restricted)
     .filter(group=>!noSales || !group.items[0]?.view)

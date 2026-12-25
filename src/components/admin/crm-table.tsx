@@ -695,12 +695,12 @@ export function CrmTable({
             <div className="rounded-[1.5rem] border border-[#e7e9f2] bg-white p-5 shadow-[0_14px_30px_rgba(35,31,32,0.04)]">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#9793a0]">Total Accounts</p>
               <p className="mt-3 text-[2rem] font-semibold tracking-tight text-[#17141a]">{accounts.length}</p>
-              <p className="mt-2 text-sm leading-6 text-[#6f6a75]">All active CRM accounts currently stored.</p>
+              <p className="mt-2 text-sm leading-6 text-[#6f6a75]">All active accounts.</p>
             </div>
             <div className="rounded-[1.5rem] border border-[#e7e9f2] bg-white p-5 shadow-[0_14px_30px_rgba(35,31,32,0.04)]">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#9793a0]">Opportunities</p>
               <p className="mt-3 text-[2rem] font-semibold tracking-tight text-[#17141a]">{opportunities.length}</p>
-              <p className="mt-2 text-sm leading-6 text-[#6f6a75]">All opportunities across the CRM workspace.</p>
+              <p className="mt-2 text-sm leading-6 text-[#6f6a75]">All opportunities across accounts.</p>
             </div>
             <div className="rounded-[1.5rem] border border-[#e7e9f2] bg-white p-5 shadow-[0_14px_30px_rgba(35,31,32,0.04)]">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#9793a0]">Open Pipeline</p>

@@ -31,7 +31,7 @@ export default async function AdminCrmPage() {
       <section className="overflow-hidden rounded-[1.75rem] border border-[#e3e7f0] bg-white shadow-[0_14px_30px_rgba(35,31,32,0.04)]">
         <div className="border-b border-[#edf0f6] bg-[#fafbfe] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">CRM Workspace</p>
+            <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">Accounts</p>
             <h1 className="mt-2 text-[1.7rem] font-semibold tracking-tight text-[#17141a] sm:text-[2rem]">Accounts and Opportunities</h1>
             <p className="mt-2 text-sm leading-6 text-[#6f6a75]">Track contractor and developer accounts, their contacts, and every project opportunity underneath them.</p>
           </div>
@@ -39,7 +39,7 @@ export default async function AdminCrmPage() {
 
         <div className="grid gap-4 px-5 py-5 sm:px-6 sm:grid-cols-2 xl:grid-cols-5">
           <CrmMetric label="Accounts" value={String(accounts.length)} note="Contractors, developers, and partner companies under management." />
-          <CrmMetric label="Contacts" value={String(contacts.length)} note="All people in the CRM, searchable across every account." />
+          <CrmMetric label="Contacts" value={String(contacts.length)} note="Search contacts across all accounts." />
           <CrmMetric label="New Leads" value={String(newLeadCount)} note="Fresh opportunities that have just entered the pipeline." />
           <CrmMetric label="Bids / Negotiation" value={String(bidCount)} note="Opportunities in pricing, bidding, or commercial discussion." />
           <CrmMetric label="Awarded / Closed" value={String(awardedCount + completedCount)} note="Work that has advanced beyond the bidding stage." />

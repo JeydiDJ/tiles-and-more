@@ -151,7 +151,7 @@ export default async function AdminReportsPage() {
       {
         label: "Open Pipeline",
         value: formatCurrency(pipelineValue),
-        note: `${openOpportunities.length} active opportunities in CRM.`,
+        note: `${openOpportunities.length} active opportunities across accounts.`,
       },
       {
         label: "Accounting Periods",

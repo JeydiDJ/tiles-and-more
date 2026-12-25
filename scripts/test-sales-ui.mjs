@@ -78,10 +78,11 @@ const loc = (s) => p.locator(s).first();
 const act = (a) => loc('[data-action="' + a + '"]').click();
 const menu = p.getByRole("navigation", { name: "Admin navigation" });
 const names = {
-  Dashboard: "Site dashboard",
+  CRM: "Accounts",
+  Contacts: "Project Contacts",
   Overview: "Sales overview",
-  Reports: "Business reports",
-  Accounting: "Cash flow",
+  Reports: "Business Reports",
+  Accounting: "Cash Flow",
   "Accounting report": "Sales ledger",
   "Purchase orders": "Supplier POs",
   Products: "Website products",
@@ -91,7 +92,7 @@ const link = (label) =>
   menu.getByRole("link", { name: names[label] || label, exact: true });
 const section = async (s) => {
   if (!api || p.viewportSize().width < 1024)
-    return loc("#section").selectOption({ label: s });
+    return loc("#section").selectOption({ value: s });
   await link(s).click();
   await link(s).and(p.locator("[aria-current=page]")).waitFor();
 };
@@ -145,9 +146,12 @@ try {
     await p.reload();
     await loc("#active-branch").waitFor();
     assert.equal(await loc("#section").inputValue(), "Invoices");
-    await p
-      .getByRole("searchbox", { name: "Search admin menu" })
-      .fill("invent");
+    const search = p.getByRole("searchbox", { name: "Search admin menu" });
+    for (const [query, title] of [["accounts","Accounts"],["crm","Accounts"],["project contacts","Project Contacts"]]) {
+      await search.fill(query);
+      assert.equal(await menu.getByRole("link", { name: title, exact: true }).count(), 1);
+    }
+    await search.fill("invent");
     assert.equal(await menu.getByRole("link").count(), 1);
     await link("Inventory").click();
     await p.goBack();
@@ -155,7 +159,7 @@ try {
     assert.equal(await loc("#section").inputValue(), "Invoices");
   } else await p.goto(url);
   await loc("#active-branch").waitFor();
-  const screens = await p.locator("#section option").allTextContents();
+  const screens = await p.locator("#section option").evaluateAll(options => options.map(option => option.value));
   assert.equal(screens.length, 23);
   if (api) {
     for (const screen of screens) {

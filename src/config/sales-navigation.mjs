@@ -50,3 +50,12 @@ export function salesQuery(name) {
   const slug = views.find((view) => view.name === name)?.slug;
   return slug && slug !== "overview" ? "?view=" + slug : "";
 }
+
+// Display names can change independently of the saved view and URL.
+export const salesTitles = {
+  Overview: "Sales overview",
+  Contacts: "Project Contacts",
+  "Accounting report": "Sales ledger",
+  "Purchase orders": "Supplier POs",
+  "Product selections": "Sales products",
+};

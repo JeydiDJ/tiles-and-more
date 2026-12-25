@@ -2,6 +2,7 @@ import {
   salesGroups,
   salesQuery,
   salesView,
+  salesTitles,
 } from "../../../config/sales-navigation.mjs";
 import { num, pct, round, lines, totals } from "../../../lib/sales-math.mjs";
 import DOMPurify from "dompurify";
@@ -76,7 +77,7 @@ export function mountSales(root, accountingUrl) {
             esc(label) +
             '">' +
             opt(
-              items.map(([name]) => name),
+              items.map(([name]) => [name, salesTitles[name] || name]),
               page,
             ) +
             "</optgroup>",
@@ -96,8 +97,8 @@ export function mountSales(root, accountingUrl) {
       type === "products"
         ? "Catalog product"
         : type === "projects"
-          ? "CRM opportunity"
-          : "CRM contact";
+          ? "opportunity"
+          : "account contact";
     const src = sources[type].find((x) => x.id === v.sourceId);
     const path =
       src &&
@@ -423,7 +424,7 @@ export function mountSales(root, accountingUrl) {
           const picker = $("#f-sourceId");
           picker.value = opportunity;
           picker.dispatchEvent(new Event("change", { bubbles: true }));
-        } else showToast("The requested CRM opportunity is unavailable.");
+        } else showToast("The requested opportunity is unavailable.");
       }
     } catch (e) {
       if (!signal.aborted) {
@@ -723,7 +724,7 @@ export function mountSales(root, accountingUrl) {
       );
     let welcome =
       !scope(S.projects).length && !scope(S.contacts).length && !S.quotes.length
-        ? '<div class="strip"><div><strong>Start your project sales pipeline</strong><small>Choose an existing CRM opportunity or create a project.</small></div><div class="actions">' +
+        ? '<div class="strip"><div><strong>Start your project sales pipeline</strong><small>Choose an existing opportunity or create a project.</small></div><div class="actions">' +
           btn("new-project", "Add project", "small") +
           "</div></div>"
         : "";
@@ -852,7 +853,7 @@ export function mountSales(root, accountingUrl) {
     );
     return (
       head(
-        "Contacts & key accounts",
+        "Project Contacts",
         "Organize prospects, architects, interior designers, contractors and developers.",
         "new-contact",
         "+ Add contact",
@@ -7693,7 +7694,7 @@ export function mountSales(root, accountingUrl) {
         throw Error("Invalid backup");
       if (
         confirm(
-          "Replace ALL shared Project Sales records with this backup? Your CRM and public catalog will stay unchanged.",
+          "Replace ALL shared Project Sales records with this backup? Your account directory and public catalog will stay unchanged.",
         )
       ) {
         if (await commit(mergeSales(S, b.data, "*"), "Backup restored")) {
