@@ -1317,7 +1317,7 @@ export function CrmTable({
                             </div>
                             <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#edf0f6] pt-3">
                               <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-medium ${getQuotationTone(opportunity.quotationFinished)}`}>
-                                {opportunity.quotationFinished ? "SENT" : "PENDING"}
+                                {opportunity.acceptedQuote ? "ACCEPTED" : opportunity.quotationFinished ? "SENT" : "PENDING"}
                               </span>
                               <span className="text-xs text-[#9793a0]">{formatDate(opportunity.updatedAt)}</span>
                             </div>
@@ -1434,7 +1434,7 @@ export function CrmTable({
                     <p className="text-[10px] uppercase tracking-[0.14em] text-[#9793a0] lg:hidden">Quotation</p>
                     <div className="mt-1 lg:mt-0">
                       <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-medium ${getQuotationTone(opportunity.quotationFinished)}`}>
-                        {opportunity.quotationFinished ? "SENT" : "PENDING"}
+                        {opportunity.acceptedQuote ? "ACCEPTED" : opportunity.quotationFinished ? "SENT" : "PENDING"}
                       </span>
                     </div>
                   </div>
@@ -1460,7 +1460,7 @@ export function CrmTable({
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2 lg:hidden">
                     <MobileMetaField label="Account" value={opportunity.accountName} />
-                    <MobileMetaField label="Quotation" value={opportunity.quotationFinished ? "Sent" : "Pending"} />
+                    <MobileMetaField label="Quotation" value={opportunity.acceptedQuote ? "Accepted" : opportunity.quotationFinished ? "Sent" : "Pending"} />
                     <MobileMetaField label="Primary Contact" value={opportunity.primaryContactName || "-"} />
                     <MobileMetaField label="Value" value={formatCurrency(opportunity.estimatedValue)} />
                   </div>

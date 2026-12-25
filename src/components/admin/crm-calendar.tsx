@@ -9,11 +9,14 @@ import type { CrmOpportunity } from "@/types/crm";
 type CrmCalendarProps = {
   opportunities: CrmOpportunity[];
   compact?: boolean;
+  base?: string;
+  followups?: {id:string;due:string;title:string;done:boolean}[];
 };
 
 type CalendarEvent = {
   id: string;
   opportunityId: string;
+  followup?: string;
   title: string;
   detail: string;
   dateKey: string;
@@ -124,8 +127,17 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-export function CrmCalendar({ opportunities, compact = false }: CrmCalendarProps) {
-  const events = useMemo(() => buildEvents(opportunities), [opportunities]);
+export function CrmCalendar({ opportunities, compact = false, base=getAdminRoute(), followups }: CrmCalendarProps) {
+  const [source,setSource] = useState("all");
+  const events = useMemo(() => {
+    const rows = source==="sales" ? [] : buildEvents(opportunities);
+    if (source!=="crm") for(const f of followups ?? []) rows.push({
+      id:"sales-"+f.id, opportunityId:"", followup:f.id, title:f.title,
+      detail:f.done ? "Sales follow-up · Complete" : "Sales follow-up · Due",
+      dateKey:f.due,timestamp:new Date(f.due+"T12:00:00").getTime(),tone:f.done?"completed":"progress"
+    });
+    return rows;
+  },[opportunities,followups,source]);
   const today = new Date();
   const todayKey = toDateKey(today);
   const [currentMonth, setCurrentMonth] = useState(startOfMonth(today));
@@ -155,6 +167,9 @@ export function CrmCalendar({ opportunities, compact = false }: CrmCalendarProps
       <div className="flex flex-col gap-4 border-b border-[#edf0f6] bg-[#fafbfe] px-4 py-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">{compact ? "CRM Calendar" : "Calendar Workspace"}</p>
+          {followups && <select aria-label="Calendar source" className="mt-2 rounded-xl border bg-white p-2 text-sm" value={source} onChange={e=>setSource(e.target.value)}>
+            <option value="all">All activity</option><option value="crm">CRM only</option><option value="sales">Sales follow-ups</option>
+          </select>}
           <h2 className="mt-2 text-xl font-semibold tracking-tight text-[#17141a]">{compact ? "Opportunity Snapshot" : "Opportunity Activity Calendar"}</h2>
           <p className="mt-1 text-sm text-[#6f6a75]">
             {compact ? "A quick month view of account and opportunity movement." : "Track account opportunity openings, bid stages, and opportunity progress in calendar form."}
@@ -163,7 +178,7 @@ export function CrmCalendar({ opportunities, compact = false }: CrmCalendarProps
 
         {!compact ? (
           <Link
-            href={getAdminRoute("/crm")}
+            href={base+"/crm"}
             className="inline-flex items-center justify-center rounded-full border border-[#e7e9f2] bg-white px-4 py-2 text-xs font-medium text-[#17141a] transition hover:border-[#cfd5e2] hover:text-[var(--brand)]"
           >
             Open CRM
@@ -243,7 +258,7 @@ export function CrmCalendar({ opportunities, compact = false }: CrmCalendarProps
           {visibleAgenda.length > 0 ? (
             <div className="mt-4 grid gap-3">
               {visibleAgenda.map((event) => (
-                <Link key={event.id} href={getAdminRoute(`/crm/opportunities/${event.opportunityId}`)} className="rounded-[1.1rem] border border-[#e7e9f2] bg-white p-3 transition hover:border-[#cfd5e2] hover:bg-[#fcfcfe]">
+                <Link key={event.id} href={event.followup ? base+"/sales?view=follow-ups&record="+encodeURIComponent(event.followup) : base+"/crm/opportunities/"+event.opportunityId} className="rounded-[1.1rem] border border-[#e7e9f2] bg-white p-3 transition hover:border-[#cfd5e2] hover:bg-[#fcfcfe]">
                   <div className="grid gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-[#17141a]">{event.title}</p>

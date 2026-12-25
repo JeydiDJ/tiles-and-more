@@ -160,6 +160,76 @@ export function mergeSales(previous, incoming, access) {
         "Unknown branch in " + k,
       );
     }
+  // Grandfather existing links, but reject new mismatches, orphaning and branch moves.
+  const targets = {
+    projectId: "projects",
+    contactId: "contacts",
+    architectId: "contacts",
+    developerId: "contacts",
+    designerId: "contacts",
+    contractorId: "contacts",
+    supplierId: "suppliers",
+    quoteId: "quotes",
+    invoiceId: "invoices",
+    orderId: "customerOrders",
+    estimateId: "quotes",
+    deliveryId: "deliveries",
+    productId: "products",
+    warehouseId: "warehouses",
+  };
+  const before = Object.fromEntries(
+    collections.map((k) => [k, new Map(previous[k].map((r) => [r.id, r]))]),
+  );
+  const after = Object.fromEntries(collections.map((k) => [k, index(k)]));
+  for (const key of collections)
+    for (const row of result[key]) {
+      const old = before[key].get(row.id);
+      for (const [field, table] of Object.entries(targets)) {
+        if (!row[field]) continue;
+        const parent = after[table].get(row[field]);
+        const original = before[table].get(row[field]);
+        if (
+          old?.[field] === row[field] &&
+          old.branchId === row.branchId &&
+          original?.branchId === parent?.branchId &&
+          !!original === !!parent
+        )
+          continue;
+        check(
+          parent &&
+            (parent.branchId === row.branchId ||
+              (!parent.branchId && access === "*")),
+          "Check linked " +
+            table +
+            " in " +
+            key +
+            ". Use the same branch and unlink records before deleting.",
+        );
+      }
+    }
+  const issued = new Set();
+  for (const move of result.stockMoves) {
+    if (!move.deliveryId) continue;
+    const delivery = after.deliveries.get(move.deliveryId);
+    const line = delivery?.lines.find((l) => l.id === move.deliveryLine);
+    const product = products.get(move.productId);
+    const key = JSON.stringify([move.deliveryId, move.deliveryLine]);
+    check(!issued.has(key), "Stock already issued for this delivery line");
+    issued.add(key);
+    check(
+      line &&
+        line.id &&
+        product &&
+        ["Dispatched", "Delivered"].includes(delivery.status) &&
+        move.type === "Issue" &&
+        move.branchId === delivery.branchId &&
+        +move.qty === +line.qty &&
+        product.unit === line.unit &&
+        (!line.productId || product.id === line.productId) &&
+        move.reference === delivery.code,
+      "Review the linked delivery, quantity, unit and stock issue before saving.",
+    );
+  }
   // The offline ledger checks end-of-day balances, including same-day receipts.
   const balances = new Map();
   const removed = ["Issue", "Adjustment out"];

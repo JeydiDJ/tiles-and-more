@@ -1,14 +1,18 @@
 # Project Sales
 
-Open **Project Sales** from the admin sidebar. Use the first selector for all 23 views and the adjacent selector for the working branch. Choosing a branch before adding records sets the default currency. The Philippines and UAE profiles come from the offline template. Confirm the branch details before using customer-facing documents.
+Choose a page in the admin sidebar or type its name in **Find a page**. Press Enter to open the first match. The sales pages are grouped under **Project Sales**, **Sales & supply**, **Operations** and **Sales reports**. Each page has its own link for bookmarking. Choose the working branch before adding records to set the default currency. The Philippines and UAE profiles come from the offline template. Confirm the branch details before using customer-facing documents.
+
+## Website editing
+
+Apply [the website content migration](../supabase/migrations/20261224100000_website_content.sql) before publishing. Full administrators can edit category display copy while keeping catalog slugs, add and edit collections on the catalog page, and publish gallery projects to Gallery, Projects and the home page. Images use the existing product media bucket. Sales costs and prices stay private.
 
 ## Day-to-day workflow
 
-1. In CRM, open an opportunity and select **Open in Project Sales**. Review the project and save it. You can also start from Projects or Contacts and select an existing record. Product selections use a similar picker for website products. The picker copies values and keeps the source ID. A sale retains its own specifications, costs, selling prices and contact details when the original changes.
-2. Prepare an estimate or quotation. Review discounts, currency and tax. Print the customer preview to PDF. Accept a quotation to prepare customer and supplier orders.
+1. In CRM, open an opportunity and select **Open in Project Sales**. Review the project and save it. You can also start from Projects or Contacts and select an existing record. Sales products use a similar picker for website products. The picker copies values and keeps the source ID. Use **Refresh linked details** to review current values. A sale retains its own specifications, costs, selling prices and contact details when the original changes.
+2. Prepare an estimate or quotation. Review discounts, currency and tax. Print the customer preview to PDF. Accept a quotation to prepare customer and supplier orders. CRM shows the accepted reference for a linked opportunity while preserving its manually entered stage. Calendar includes sales follow-ups, with a filter for CRM or sales.
 3. Create the invoice and delivery receipt. **Post** an issued invoice to record the receivable. Record customer receipts and supplier payments against the appropriate invoice or bill. Remove allocations before unposting.
-4. Enter physical receipts and issues in Inventory with a warehouse and document reference. Printing a receipt or creating a PO has no effect on stock. Use Import costing to calculate landed cost before applying a price to a matching product.
-5. In Accounting report, choose all branches and PHP to compare overlapping period summaries. These are whole periods from the existing Accounting module. They are excluded from transaction totals to avoid counting sales twice. Reports, targets and forecasts operate in the selected currency without automatic exchange translation.
+4. Enter physical receipts in Inventory. For dispatched or delivered receipts use **Issue stock** once per line, choose a warehouse and verify quantity. Review older manual issues before confirming. Printing a receipt or creating a PO has no effect on stock. Use Import costing to calculate landed cost before applying a price to a matching product.
+5. In Sales ledger, choose all branches and PHP to compare overlapping period summaries. These are whole periods from the existing Accounting module. They are excluded from transaction totals to avoid counting sales twice. In **Cash flow**, set a date range and choose **Compare sales payments** to review PHP totals across all branches. Confirmation replaces the receivables collected and inventory purchases fields in the draft. Check manual sales and non-inventory payments before saving. Reports, targets and forecasts operate in the selected currency without automatic exchange translation.
 
 ## Data and access
 

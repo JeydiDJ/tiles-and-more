@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useDeferredValue, useMemo, useState } from "react";
 import type { Product } from "@/types/product";
 import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { deleteProductsAction, type ProductDeleteState } from "@/app/(admin)/admin/products/actions";
-import { getAdminRoute } from "@/lib/admin-path";
+
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/ui/modal";
 
 type AdminProductsTableProps = {
   products: Product[];
+  base:string;
+  sales:boolean;
 };
 
 function SearchIcon() {
@@ -22,14 +24,22 @@ function SearchIcon() {
   );
 }
 
-export function AdminProductsTable({ products }: AdminProductsTableProps) {
-  const [bulkState, bulkAction, isBulkPending] = useActionState(deleteProductsAction, { error: null } satisfies ProductDeleteState);
+export function AdminProductsTable({ products, base, sales }: AdminProductsTableProps) {
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState("all");
   const [category, setCategory] = useState("all");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selection, setSelectedIds] = useState<string[]>([]);
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
-  const wasBulkPending = useRef(false);
+  const available = useMemo(()=>new Set(products.map(item=>item.id)),[products]);
+  const selectedIds = selection.filter(id=>available.has(id));
+  const [bulkState, bulkAction, isBulkPending] = useActionState(async (previous:ProductDeleteState,form:FormData)=>{
+    const result=await deleteProductsAction(previous,form);
+    if(!result.error){
+      setIsBulkModalOpen(false);
+      setSelectedIds([]);
+    }
+    return result;
+  }, { error: null });
   const deferredQuery = useDeferredValue(query);
   const normalizedQuery = deferredQuery.trim().toLowerCase();
 
@@ -78,18 +88,6 @@ export function AdminProductsTable({ products }: AdminProductsTableProps) {
   }, [categoryOptions, products]);
 
   const allFilteredSelected = filteredProducts.length > 0 && filteredProducts.every((product) => selectedIds.includes(product.id));
-
-  useEffect(() => {
-    setSelectedIds((current) => current.filter((id) => products.some((product) => product.id === id)));
-  }, [products]);
-
-  useEffect(() => {
-    if (wasBulkPending.current && !isBulkPending && !bulkState.error) {
-      setIsBulkModalOpen(false);
-      setSelectedIds([]);
-    }
-    wasBulkPending.current = isBulkPending;
-  }, [bulkState.error, isBulkPending]);
 
   function toggleSelected(productId: string) {
     setSelectedIds((current) => (current.includes(productId) ? current.filter((id) => id !== productId) : [...current, productId]));
@@ -231,7 +229,7 @@ export function AdminProductsTable({ products }: AdminProductsTableProps) {
                 </label>
 
                 <div className="min-w-0">
-                  <Link href={getAdminRoute(`/products/${product.id}`)} className="font-medium text-[#231f20] transition hover:text-[var(--brand)]">
+                  <Link href={base+"/products/"+product.id} className="font-medium text-[#231f20] transition hover:text-[var(--brand)]">
                     {product.name}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-[var(--muted)]">
@@ -283,11 +281,12 @@ export function AdminProductsTable({ products }: AdminProductsTableProps) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-end">
                   <Link
-                    href={getAdminRoute(`/products/${product.id}`)}
+                    href={base+"/products/"+product.id}
                     className="inline-flex items-center justify-center rounded-sm border border-[var(--border)] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231f20] transition hover:border-[#ed2325]/30 hover:text-[var(--brand)] sm:px-4 sm:text-xs"
                   >
                     Edit
                   </Link>
+                  {sales && <Link href={base+"/sales?view=product-selections&product="+encodeURIComponent(product.id)} className="rounded-lg border px-3 py-2 text-xs font-medium text-[var(--brand)]">Sales product</Link>}
                   <DeleteProductButton productId={product.id} productName={product.name} />
                 </div>
               </div>

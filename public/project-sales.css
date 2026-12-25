@@ -1357,8 +1357,7 @@ label {
   padding: 0;
 }
 .sales-tools,
-.sales-actions,
-#nav {
+.sales-actions {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1397,16 +1396,16 @@ label {
 .sales-actions {
   margin-left: auto;
 }
-#nav {
-  margin: 12px 0 26px;
-  gap: 4px;
+#toolbar {
+  margin-bottom: 24px;
 }
-#nav .ghost {
-  color: #68636f;
-}
-#nav .ghost:hover {
-  background: white;
-  color: var(--brand);
+@media (min-width: 1024px) {
+  :host(.sales-host) .sales-tools > .sales-field:first-child {
+    display: none;
+  }
+  #branch-switch {
+    max-width: 360px;
+  }
 }
 .card,
 .stat,
@@ -1460,8 +1459,7 @@ summary {
   .sales-tools {
     padding: 14px;
   }
-  .sales-actions .btn.small,
-  #nav .btn.small {
+  .sales-actions .btn.small {
     font-size: 12px;
     padding: 7px 9px;
   }
@@ -1522,9 +1520,10 @@ summary {
       .eyebrow,
       .card-head p,
       .sales-field label,
-      #nav .ghost,
       .field label,
       .stat b,
+      .stat .stat-label,
+      .empty b,
       .stat span,
       small,
       .sync,
@@ -1537,9 +1536,6 @@ summary {
     :is(.quote-paper, .report-print) {
     background: white;
     color: #17141a;
-  }
-  :host-context(html[data-admin-theme="dark"]) #nav .ghost:hover {
-    background: #343541;
   }
 }
 @media print {

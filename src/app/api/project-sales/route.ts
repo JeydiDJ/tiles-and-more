@@ -30,7 +30,7 @@ async function sources(full: boolean) {
     optional("Catalog", getSupabaseProducts()),
     full ? optional("Accounts", getCrmAccounts()) : [],
     full ? optional("Contacts", getCrmContacts()) : [],
-    full ? optional("Projects", getCrmOpportunities()) : [],
+    full ? optional("Projects", getCrmOpportunities(undefined,false)) : [],
     full ? optional("Accounting", getAccountingPeriods()) : [],
   ]);
   const companies = new Map(accounts.map((a) => [a.id, a]));
@@ -46,6 +46,7 @@ async function sources(full: boolean) {
     })),
     contacts: contacts.map((c) => ({
       id: c.id,
+      accountId: c.accountId,
       name: c.fullName,
       company: companies.get(c.accountId)?.name,
       position: c.jobTitle,

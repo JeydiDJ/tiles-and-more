@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatAccountingCurrency, getAccountingJournalLines, getAccountingSummary, getAccountingPeriodTotals } from "@/lib/accounting";
-import { getAdminRoute } from "@/lib/admin-path";
+
 import type { AccountingPeriod } from "@/types/accounting";
 
 const initialFormState: AccountingFormState = {
@@ -184,7 +184,32 @@ function AmountField({
   );
 }
 
-function AccountingPeriodEditor({ period }: { period: AccountingPeriod }) {
+type Payments = {date:string;type:string;amount:number}[] | null;
+function MatchPayments({payments}:{payments:Payments}) {
+  const [message,setMessage]=useState("");
+  if(!payments) return null;
+  return <div className="grid gap-2 text-sm">
+    <button type="button" className="justify-self-start rounded-xl border bg-white px-3 py-2 font-medium text-[var(--brand)]" onClick={event=>{
+      const form=event.currentTarget.form!;
+      const field=(name:string)=>form.querySelector<HTMLInputElement>('input:not([type=hidden])[name="'+name+'"]')!;
+      const start=field("periodStart").value,end=field("periodEnd").value;
+      if(!start || !end || start>end) return setMessage("Choose a valid start and end date first.");
+      const rows=payments.filter(e=>e.date>=start && e.date<=end);
+      if(!rows.length) return setMessage("No PHP receipts or supplier payments in this period.");
+      const total=(kind:string)=>rows.filter(e=>e.type===kind).reduce((sum,e)=>sum+e.amount,0).toFixed(2);
+      const receipts=total("Customer receipt"),paid=total("Supplier payment");
+      const ar=field("receivablesCollected"),inventory=field("inventoryPurchases");
+      const summary="All branches · PHP receivables "+ar.value+" → "+receipts+" · Inventory purchases "+inventory.value+" → "+paid;
+      setMessage(summary);
+      if(!confirm(summary+"\nReplace these fields? Verify supplier payments are inventory purchases and receipts are not included in Sales collected. Save the period after review."))return;
+      ar.value=receipts;
+      inventory.value=paid;
+      setMessage("Applied to this draft. Check other cash entries before saving.");
+    }}>Compare sales payments</button>
+    <span role="status">{message}</span>
+  </div>
+}
+function AccountingPeriodEditor({ period,payments }: { period: AccountingPeriod; payments: Payments }) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(updateAccountingPeriodAction, initialFormState);
   const [deleteState, deleteFormAction, isDeleting] = useActionState(deleteAccountingPeriodAction, initialDeleteState);
@@ -210,11 +235,11 @@ function AccountingPeriodEditor({ period }: { period: AccountingPeriod }) {
       <form action={formAction}>
         <div className="border-b border-[#edf0f6] bg-[#fafbfe] px-5 py-4 sm:px-6">
           <input type="hidden" name="periodId" value={period.id} />
-          <input type="hidden" name="label" value={period.label} />
-          <input type="hidden" name="periodStart" value={period.periodStart ?? ""} />
-          <input type="hidden" name="periodEnd" value={period.periodEnd ?? ""} />
-          <input type="hidden" name="openingBalance" value={period.openingBalance.toFixed(2)} />
-          <input type="hidden" name="notes" value={period.notes ?? ""} />
+          <input type="hidden" disabled={isExpanded} name="label" value={period.label} />
+          <input type="hidden" disabled={isExpanded} name="periodStart" value={period.periodStart ?? ""} />
+          <input type="hidden" disabled={isExpanded} name="periodEnd" value={period.periodEnd ?? ""} />
+          <input type="hidden" disabled={isExpanded} name="openingBalance" value={period.openingBalance.toFixed(2)} />
+          <input type="hidden" disabled={isExpanded} name="notes" value={period.notes ?? ""} />
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
@@ -279,7 +304,8 @@ function AccountingPeriodEditor({ period }: { period: AccountingPeriod }) {
               </div>
 
               <div className="admin-accounting-section admin-accounting-section-positive grid gap-4 rounded-[1.3rem] border border-[#d8efe0] bg-[#f9fdf9] p-4">
-                <SectionHeader title="Cash In" subtitle="Money received during this period." />
+                <MatchPayments payments={payments} />
+          <SectionHeader title="Cash In" subtitle="Money received during this period." />
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {inflowFields.map((field) => (
                     <AmountField key={field.name} name={field.name} label={field.label} defaultValue={Number(period[field.name] ?? 0)} accent="positive" />
@@ -392,7 +418,7 @@ function AccountingPeriodEditor({ period }: { period: AccountingPeriod }) {
   );
 }
 
-function CreateAccountingPeriodForm() {
+function CreateAccountingPeriodForm({payments}:{payments:Payments}) {
   const router = useRouter();
   const [state, formAction, isPending] = useActionState(createAccountingPeriodAction, initialFormState);
 
@@ -437,6 +463,7 @@ function CreateAccountingPeriodForm() {
         </div>
 
         <div className="admin-accounting-section admin-accounting-section-positive rounded-[1.3rem] border border-[#d8efe0] bg-[#f9fdf9] p-4">
+          <MatchPayments payments={payments} />
           <SectionHeader title="Cash In" subtitle="Received money for the selected period." />
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {inflowFields.map((field) => (
@@ -474,8 +501,12 @@ function CreateAccountingPeriodForm() {
 
 export function AccountingWorkspace({
   periods,
+  base,
+  payments,
   isDatabaseReady,
 }: {
+  base:string;
+  payments:Payments;
   periods: AccountingPeriod[];
   isDatabaseReady: boolean;
 }) {
@@ -493,14 +524,14 @@ export function AccountingWorkspace({
               <p className="text-[11px] uppercase tracking-[0.22em] text-[#9793a0]">Accounting Workspace</p>
               <h1 className="mt-2 text-[1.75rem] font-semibold tracking-tight text-[#17141a] sm:text-[2rem]">Accounting</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-[#6f6a75]">Manage accounting periods, review cash movement, and export the statement of accounts.</p>
-              <a href={getAdminRoute("/sales?view=accounting")} className="mt-2 inline-block text-sm font-medium text-[var(--brand)] hover:underline">
+              <a href={base+"/sales?view=accounting"} className="mt-2 inline-block text-sm font-medium text-[var(--brand)] hover:underline">
                 View sales transactions and compare periods
               </a>
             </div>
 
             {isDatabaseReady ? (
               <a
-                href={getAdminRoute("/accounting/export")}
+                href={base+"/accounting/export"}
                 className="inline-flex items-center justify-center rounded-xl bg-[var(--brand)] px-5 py-3 text-sm font-medium text-white shadow-[0_12px_24px_rgba(237,35,37,0.18)] transition hover:bg-[#c81a1d]"
               >
                 Download Excel statement
@@ -602,13 +633,13 @@ export function AccountingWorkspace({
 
       {activeTab === "periods" ? (
         <>
-          {isDatabaseReady ? <CreateAccountingPeriodForm /> : null}
+          {isDatabaseReady ? <CreateAccountingPeriodForm payments={payments} /> : null}
 
           {rows.length > 0 ? (
             <>
               <section className="grid gap-4">
                 {rows.map((period) => (
-                  <AccountingPeriodEditor key={period.id} period={period} />
+                  <AccountingPeriodEditor payments={payments} key={period.id} period={period} />
                 ))}
               </section>
 

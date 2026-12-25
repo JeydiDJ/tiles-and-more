@@ -1,3 +1,8 @@
+import {
+  salesGroups,
+  salesQuery,
+  salesView,
+} from "../../../config/sales-navigation.mjs";
 import { num, pct, round, lines, totals } from "../../../lib/sales-math.mjs";
 import DOMPurify from "dompurify";
 import { emptySales, mergeSales } from "../../../lib/sales-data.mjs";
@@ -53,7 +58,7 @@ export function mountSales(root, accountingUrl) {
  <input type="file" id="import-file" accept=".json" hidden>
  <button class="btn small" data-action="new-quote">+ New quotation</button></div>
  </div>
- <nav id="nav" aria-label="Sales sections"></nav>
+
  </div>
  <div id="content" class="content">Opening project sales…</div></div>
  <div id="modal" class="modal-backdrop" hidden></div><div id="toast" role="status"></div><div id="print-area"></div>`;
@@ -79,22 +84,6 @@ export function mountSales(root, accountingUrl) {
         .join(""),
     );
     $("#section").value = page;
-    const group = groups.find(([, items]) =>
-      items.some(([name]) => name === page),
-    );
-    paint(
-      $("#nav"),
-      group[1]
-        .map(([name]) =>
-          btn(
-            "jump",
-            name,
-            page === name ? "small" : "small ghost",
-            'data-page="' + esc(name) + '"',
-          ),
-        )
-        .join(""),
-    );
   }
   function picker(type, v) {
     if (!sources[type]?.length)
@@ -109,21 +98,40 @@ export function mountSales(root, accountingUrl) {
         : type === "projects"
           ? "CRM opportunity"
           : "CRM contact";
-    return select(
-      "sourceId",
-      label,
-      v.sourceId,
-      [
-        ["", "Enter manually"],
-        ...(v.sourceId && !sources[type].some((x) => x.id === v.sourceId)
-          ? [[v.sourceId, "Previously linked record"]]
-          : []),
-        ...sources[type].map((x) => [
-          x.id,
-          [x.code, x.name, x.company || x.client].filter(Boolean).join(" · "),
-        ]),
-      ],
-      true,
+    const src = sources[type].find((x) => x.id === v.sourceId);
+    const path =
+      src &&
+      (type === "products"
+        ? "/products/" + encodeURIComponent(src.id)
+        : type === "projects"
+          ? "/crm/opportunities/" + encodeURIComponent(src.id)
+          : "/crm/" + encodeURIComponent(src.accountId));
+    return (
+      (src
+        ? '<div class="full">' +
+          btn("refresh-source", "Refresh linked details", "outline small") +
+          ' <a href="' +
+          esc(accountingUrl.replace(/\/accounting$/, "") + path) +
+          '">Open ' +
+          label +
+          "</a></div>"
+        : "") +
+      select(
+        "sourceId",
+        label,
+        v.sourceId,
+        [
+          ["", "Enter manually"],
+          ...(v.sourceId && !sources[type].some((x) => x.id === v.sourceId)
+            ? [[v.sourceId, "Previously linked record"]]
+            : []),
+          ...sources[type].map((x) => [
+            x.id,
+            [x.code, x.name, x.company || x.client].filter(Boolean).join(" · "),
+          ]),
+        ],
+        true,
+      )
     );
   }
   listen("change", ({ target }) => {
@@ -146,9 +154,24 @@ export function mountSales(root, accountingUrl) {
             lost: 7,
           }[src.stage] ?? 0
         ];
-      values.contactId =
-        scope(S.contacts).find((c) => c.sourceId === src.contact)?.id || "";
+      values.contactId = S.contacts.find(
+        (c) =>
+          c.sourceId === src.contact &&
+          branchOf(c) === target.form.elements.branchId.value,
+      )?.id;
+      if (editing) {
+        delete values.stage;
+        delete values.notes;
+      }
       values.currency = "PHP";
+    }
+    if (
+      editing &&
+      modalType === "projects" &&
+      target.form.elements.currency.value !== "PHP"
+    ) {
+      delete values.value;
+      delete values.currency;
     }
     for (const [key, value] of Object.entries(values)) {
       const input = target.form.elements.namedItem(key);
@@ -315,51 +338,24 @@ export function mountSales(root, accountingUrl) {
     draft = null,
     notice = "",
     toastTimer;
-  const navGroups = [
-    [
-      "Workspace",
-      [
-        ["Overview", "▦"],
-        ["Executive dashboard", "▤"],
-        ["Projects", "▤"],
-        ["Contacts", "◎"],
-        ["Follow-ups", "◷"],
-        ["Branches", "▧"],
-      ],
-    ],
-    [
-      "Sales & supply",
-      [
-        ["Product selections", "▧"],
-        ["Estimates", "▥"],
-        ["Quotations", "▱"],
-        ["Customer POs", "▧"],
-        ["Purchase orders", "▧"],
-        ["Supply items", "▣"],
-        ["Invoices", "▱"],
-        ["Delivery receipts", "▤"],
-      ],
-    ],
-    [
-      "Operations",
-      [
-        ["Suppliers", "◎"],
-        ["Inventory", "▣"],
-        ["Import costing", "▥"],
-      ],
-    ],
-    [
-      "Reports",
-      [
-        ["Accounting report", "▥"],
-        ["Receivables & payables", "▦"],
-        ["Sales report", "▥"],
-        ["Sales targets & KPIs", "▤"],
-        ["Project profitability", "▥"],
-        ["3-year forecast", "▥"],
-      ],
-    ],
-  ];
+  const navGroups = salesGroups.map(({ label, items }) => [
+    label,
+    items.map(({ name }) => [name]),
+  ]);
+  let loaded = false;
+  function openLocation() {
+    if (!loaded) return;
+    const query = new URLSearchParams(location.search);
+    const view = salesView(query);
+    const name =
+      restricted && view.slug === "branches" ? "Overview" : view.name;
+    if (name !== page) {
+      if (!$("#modal").hidden) closeModal();
+      goto(name, "All", false);
+    }
+  }
+  listen("sales-location", openLocation);
+  window.addEventListener("popstate", openLocation, { signal });
   function showToast(s) {
     $("#toast").textContent = s;
     $("#toast").className = "show";
@@ -393,10 +389,31 @@ export function mountSales(root, accountingUrl) {
       $("#import-data").hidden = restricted;
       changeBranch(restricted ? S.branches[0].id : "all");
       const query = new URLSearchParams(location.search);
-      if (query.get("view") === "accounting") goto("Accounting report");
+      loaded = true;
+      openLocation();
+      const followup =
+        query.get("view") === "follow-ups" &&
+        find("followups", query.get("record"));
+      if (followup) {
+        if (followup.branchId) changeBranch(followup.branchId);
+        record("followups", followup.id);
+      }
+      const catalog = query.get("product");
+      if (catalog && page === "Product selections") {
+        const linked = S.products.filter((p) => p.sourceId === catalog);
+        if (linked.length === 1) record("products", linked[0].id);
+        else if (linked.length > 1)
+          showToast("Choose the sales product for your branch.");
+        else if (sources.products.some((p) => p.id === catalog)) {
+          record("products");
+          const picker = $("#f-sourceId");
+          picker.value = catalog;
+          picker.dispatchEvent(new Event("change", { bubbles: true }));
+        } else showToast("This website product is unavailable.");
+      }
       const opportunity = query.get("opportunity");
       if (opportunity) {
-        goto("Projects");
+        goto("Projects", "All", false);
         const linked = S.projects.filter((p) => p.sourceId === opportunity);
         if (linked.length === 1) record("projects", linked[0].id);
         else if (linked.length > 1)
@@ -425,6 +442,22 @@ export function mountSales(root, accountingUrl) {
   async function commit(next, message) {
     if (busy) return false;
     next = normalizeWorkspace(next);
+    if (
+      !restricted &&
+      activeBranch === "all" &&
+      Object.keys(initialWorkspace()).some((key) => {
+        if (key === "branches" || key === "forecasts" || next[key] === S[key])
+          return false;
+        const existing = new Set(S[key].map((old) => old.id));
+        return next[key].some(
+          (row) => row.branchId === "" && !existing.has(row.id),
+        );
+      }) &&
+      !confirm(
+        "Save without a branch? This record will only appear under All branches or Unassigned.",
+      )
+    )
+      return false;
     busy = true;
     sync("Saving…", "warn");
     try {
@@ -457,7 +490,14 @@ export function mountSales(root, accountingUrl) {
     else a.unshift(obj);
     return { ...S, [key]: a };
   }
-  function goto(p, f = "All") {
+  function goto(p, f = "All", navigate = true) {
+    if (
+      navigate &&
+      (salesView(new URLSearchParams(location.search)).name !== p ||
+        new URLSearchParams(location.search).has("opportunity"))
+    ) {
+      window.history.pushState(null, "", location.pathname + salesQuery(p));
+    }
     page = p;
     filter = f;
     search = "";
@@ -1272,6 +1312,12 @@ export function mountSales(root, accountingUrl) {
     );
   }
   function select(name, label, val, items, full = false) {
+    if (
+      val &&
+      /Id$/.test(name) &&
+      !items.some((x) => (Array.isArray(x) ? x[0] : x) === val)
+    )
+      items = [...items, [val, "Existing link outside current filter"]];
     return (
       '<div class="field ' +
       (full ? "full" : "") +
@@ -1320,7 +1366,9 @@ export function mountSales(root, accountingUrl) {
         "</div></section>",
     );
     root.host.closest("main")?.classList.add("sales-open");
-    $("#modal .modal-content input:not([type=hidden]), #modal .modal-content select")?.focus({preventScroll:true});
+    $(
+      "#modal .modal-content input:not([type=hidden]), #modal .modal-content select",
+    )?.focus({ preventScroll: true });
   }
   function closeModal() {
     $("#modal").hidden = true;
@@ -2061,6 +2109,27 @@ export function mountSales(root, accountingUrl) {
   async function handle(a, el) {
     const id = el.dataset.id;
     switch (a) {
+      case "refresh-source": {
+        const picker = $("#f-sourceId");
+        if (
+          !picker?.value ||
+          !confirm("Reload matching details from the linked record?")
+        )
+          break;
+        const reply = await fetch("/api/project-sales", {
+          cache: "no-store",
+          signal,
+        });
+        if (!reply.ok) throw Error("Unable to refresh this link.");
+        const updated = await reply.json();
+        if (!picker.isConnected) break;
+        sources = updated.sources;
+        if (!sources[modalType]?.some((x) => x.id === picker.value))
+          throw Error("Source record is unavailable.");
+        picker.dispatchEvent(new Event("change", { bubbles: true }));
+        showToast("Details refreshed. Review and save your changes.");
+        break;
+      }
       case "jump":
         goto(el.dataset.page);
         break;
@@ -2185,6 +2254,18 @@ export function mountSales(root, accountingUrl) {
           break;
         }
         if (
+          (type === "projects" &&
+            S.followups.some((x) => x.projectId === id2)) ||
+          (type === "contacts" &&
+            S.followups.some((x) => x.contactId === id2)) ||
+          (type === "quotes" && S.quotes.some((x) => x.estimateId === id2))
+        ) {
+          showToast(
+            "Unlink follow-ups or converted quotations before deleting.",
+          );
+          break;
+        }
+        if (
           type === "quotes" &&
           (S.customerOrders.some((x) => x.quoteId === id2) ||
             S.invoices.some((x) => x.quoteId === id2) ||
@@ -2270,6 +2351,7 @@ export function mountSales(root, accountingUrl) {
         }
         const l = {
           ...blankLine(),
+          productId: p.id,
           name: p.name,
           category: p.category,
           brand: p.brand,
@@ -2316,8 +2398,19 @@ export function mountSales(root, accountingUrl) {
       }
       case "convert": {
         if (!quoteValid()) break;
+        const prior = S.quotes.find((q) => q.estimateId === draft.id);
+        if (
+          prior &&
+          !confirm(
+            "Already converted to " +
+              prior.code +
+              ". Create another quotation?",
+          )
+        )
+          break;
         draft = {
           ...structuredClone(draft),
+          estimateId: editing || "",
           id: uid(),
           kind: "Quotation",
           code: nextCode("Quotation"),
@@ -4920,6 +5013,29 @@ export function mountSales(root, accountingUrl) {
         }
       : {};
   }
+  function issueButtons(d) {
+    if (!["Delivered", "Dispatched"].includes(d.status)) return "";
+    return d.lines
+      .map((line, i) => {
+        const existing = S.stockMoves.find(
+          (m) => m.deliveryId === d.id && m.deliveryLine === line.id,
+        );
+        return (
+          " " +
+          btn(
+            existing ? "erp-edit" : "issue-delivery",
+            (existing ? "View issue · " : "Issue stock · ") + line.name,
+            "outline small",
+            'data-type="stockMoves" data-id="' +
+              esc(existing?.id || d.id) +
+              '" data-index="' +
+              i +
+              '"',
+          )
+        );
+      })
+      .join("");
+  }
   function erpRecord(type, id = null, seed = {}) {
     erpType = type;
     erpEditing = id;
@@ -5022,6 +5138,13 @@ export function mountSales(root, accountingUrl) {
     if (type === "stockMoves") {
       title = "Stock movement";
       fields =
+        (v.deliveryId
+          ? '<input type="hidden" name="deliveryId" value="' +
+            esc(v.deliveryId) +
+            '"><input type="hidden" name="deliveryLine" value="' +
+            esc(v.deliveryLine) +
+            '"><p class="full help">Verify product, warehouse and previous manual issues before saving this dispatch.</p>'
+          : "") +
         select("warehouseId", "Warehouse", v.warehouseId, warehouseOptions()) +
         select(
           "productId",
@@ -5298,6 +5421,7 @@ export function mountSales(root, accountingUrl) {
   function copyDocLines(q) {
     return (q.lines || []).map((l) => ({
       ...docLine(),
+      productId: l.productId || "",
       name: l.name,
       spec: [l.brand, l.spec].filter(Boolean).join(" · "),
       unit: l.unit,
@@ -5483,7 +5607,8 @@ export function mountSales(root, accountingUrl) {
                     "Summary",
                     "outline small",
                     'data-id="' + esc(d.id) + '" data-type="deliveries"',
-                  ),
+                  ) +
+                  issueButtons(d),
               );
         },
         inv
@@ -5495,7 +5620,7 @@ export function mountSales(root, accountingUrl) {
       '</div><p class="help report-note">' +
       (inv
         ? "These documents support your internal commercial workflow; configure compliant official invoice requirements with your accountant and relevant local authority. Posting is explicit and does not record cash receipt."
-        : "Delivery receipts do not automatically issue inventory. Record each physical stock movement in the Inventory module to avoid double deduction.") +
+        : "Use Issue stock on dispatched or delivered receipts. Check existing manual movements first.") +
       "</p>"
     );
   }
@@ -6467,7 +6592,7 @@ export function mountSales(root, accountingUrl) {
           btn("costing-delete", "Delete", "ghost danger") +
           "</div>"
         : "") +
-        btn("costing-apply", "Apply prices to catalog", "outline") +
+        btn("costing-apply", "Update sales selection prices", "outline") +
         btn("costing-save", "Save costing"),
       true,
     );
@@ -7007,6 +7132,39 @@ export function mountSales(root, accountingUrl) {
   async function erpHandle(a, el) {
     const id = el.dataset.id;
     switch (a) {
+      case "issue-delivery": {
+        const d = find("deliveries", id),
+          line = d.lines[Number(el.dataset.index)];
+        if (!line?.id) {
+          showToast("Review this legacy line in Inventory.");
+          break;
+        }
+        if (
+          S.stockMoves.some(
+            (m) =>
+              !m.deliveryId &&
+              m.type === "Issue" &&
+              m.reference === d.code &&
+              branchOf(m) === branchOf(d),
+          ) &&
+          !confirm(
+            "Manual issues already reference this receipt. Issue additional stock?",
+          )
+        )
+          break;
+        changeBranch(branchOf(d) || "unassigned");
+        erpRecord("stockMoves", null, {
+          deliveryId: id,
+          deliveryLine: line.id,
+          type: "Issue",
+          reference: d.code,
+          date: d.date,
+          qty: line.qty,
+          productId: line.productId || "",
+          notes: line.name,
+        });
+        break;
+      }
       case "erp-new-branch":
         erpRecord("branches");
         break;
@@ -7410,7 +7568,7 @@ export function mountSales(root, accountingUrl) {
           if (
             await commit(
               upsert("products", { ...p, cost: t.unit, price: t.price }),
-              "Catalog product prices updated",
+              "Sales selection prices updated",
             )
           )
             showToast(

@@ -66,6 +66,8 @@ export type CrmContact = {
 };
 
 export type CrmOpportunity = {
+  acceptedQuote?: string;
+  manualQuotationFinished?: boolean;
   id: string;
   accountId: string;
   accountName: string;

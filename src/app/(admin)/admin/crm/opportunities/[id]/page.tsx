@@ -1,3 +1,4 @@
+import { getAdminRoute } from "@/lib/admin-path";
 import { notFound } from "next/navigation";
 import { CrmOpportunityDetail } from "@/components/admin/crm-opportunity-detail";
 import {
@@ -21,5 +22,5 @@ export default async function AdminCrmOpportunityDetailPage({ params }: { params
     getCrmOpportunityAttachments(opportunity.id),
   ]);
 
-  return <CrmOpportunityDetail opportunity={opportunity} contacts={contacts} activity={activity} attachments={attachments} />;
+  return <CrmOpportunityDetail base={getAdminRoute()} opportunity={opportunity} contacts={contacts} activity={activity} attachments={attachments} />;
 }

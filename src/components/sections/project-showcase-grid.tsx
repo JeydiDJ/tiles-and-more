@@ -1,5 +1,6 @@
 import { Container } from "@/components/layout/container";
-import { gallery } from "@/data/gallery";
+import { website } from "@/services/website.service";
+import Image from "next/image";
 
 const projectLocations = [
   "Residential Interior",
@@ -15,7 +16,8 @@ const projectTags = [
   ["Facade", "Reception", "Completed"],
 ];
 
-export function ProjectShowcaseGrid() {
+export async function ProjectShowcaseGrid() {
+  const gallery=await website("gallery");
   return (
     <section className="border-t border-[var(--border)] bg-white py-14 text-[var(--foreground)] sm:py-18">
       <Container className="max-w-none px-6 sm:px-8 lg:px-12">
@@ -38,8 +40,9 @@ export function ProjectShowcaseGrid() {
 
         <div className="grid gap-5 lg:auto-rows-fr lg:grid-cols-2">
           {gallery.map((project, index) => {
-            const tags = projectTags[index % projectTags.length];
-            const location = projectLocations[index % projectLocations.length];
+            const original = Number(project.id.match(/^gal-(\d+)$/)?.[1])-1;
+            const tags = projectTags[original] ?? [];
+            const location = projectLocations[original] ?? "";
 
             return (
               <article
@@ -57,22 +60,12 @@ export function ProjectShowcaseGrid() {
                 </div>
 
                 <div className="p-6 sm:p-8 lg:p-10">
-                  <div className="relative flex h-[20rem] items-center justify-center border border-[var(--border)] bg-[repeating-linear-gradient(45deg,rgba(124,94,59,0.05)_0_18px,rgba(255,255,255,0.82)_18px_36px)] lg:h-[22rem]">
-                    <div className="absolute inset-5 border-2 border-dashed border-[rgba(91,67,45,0.24)]" />
-                    <div className="relative z-10 text-center text-[var(--muted)]">
-                      <p className="text-[11px] uppercase tracking-[0.24em]">Insert Project Image</p>
-                      <p className="mt-3 text-sm leading-6">
-                        This frame is intentionally empty so you can add the finished project photo later in code.
-                      </p>
-                      <p className="mt-3 text-xs uppercase tracking-[0.18em] text-[rgba(91,67,45,0.72)]">
-                        Placeholder for {project.id}
-                      </p>
-                    </div>
-                  </div>
+                  {project.image ? <Image unoptimized src={project.image} width={900} height={600} alt={project.title} className="h-[20rem] w-full object-cover lg:h-[22rem]" /> :
+                  <div className="grid h-[20rem] place-items-center border bg-[#f5f1ea] text-4xl text-[#927f69]">{String(index+1).padStart(2,"0")}</div>}
                 </div>
 
                 <div className="mt-auto border-t border-[var(--border)] bg-white px-6 py-7 text-[var(--foreground)] sm:px-8 sm:py-8 lg:px-10 lg:py-10">
-                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Project Showcase Template</p>
+                  <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Project Showcase</p>
                   <h3 className="mt-4 max-w-[12ch] text-4xl font-semibold leading-none tracking-tight sm:text-5xl">
                     {project.title}
                   </h3>

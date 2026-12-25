@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { getAdminRoute } from "@/lib/admin-path";
+
 import type { CrmContact, CrmOpportunity, CrmOpportunityActivity, CrmOpportunityAttachment } from "@/types/crm";
 import { crmOpportunityStages } from "@/types/crm";
 
@@ -271,7 +271,7 @@ function OpportunityOverviewForm({
         <Field label="Quotation Status">
           <Select
             name="quotationFinished"
-            defaultValue={opportunity.quotationFinished ? "true" : "false"}
+            defaultValue={(opportunity.manualQuotationFinished ?? opportunity.quotationFinished) ? "true" : "false"}
             className="rounded-xl border-[#e7e9f2] bg-[#f8f9fc]"
           >
             <option value="false">Pending</option>
@@ -357,6 +357,7 @@ function OpportunityPartyForm({
 }
 
 export function CrmOpportunityDetail({
+  base,
   opportunity,
   contacts,
   activity,
@@ -366,7 +367,9 @@ export function CrmOpportunityDetail({
   contacts: CrmContact[];
   activity: CrmOpportunityActivity[];
   attachments: CrmOpportunityAttachment[];
+  base:string;
 }) {
+  const getAdminRoute=(path:string)=>base+path;
   const router = useRouter();
   const [overviewPanel, setOverviewPanel] = useState<"none" | "edit-overview" | "edit-all">("none");
   const [architectPanel, setArchitectPanel] = useState(false);
@@ -379,11 +382,11 @@ export function CrmOpportunityDetail({
 
   useEffect(() => {
     if (wasDeleting.current && !isDeleting && !deleteState.error) {
-      router.push(getAdminRoute(`/crm/${opportunity.accountId}`));
+      router.push(base+"/crm/"+opportunity.accountId);
       router.refresh();
     }
     wasDeleting.current = isDeleting;
-  }, [deleteState.error, isDeleting, opportunity.accountId, router]);
+  }, [base, deleteState.error, isDeleting, opportunity.accountId, router]);
 
   useEffect(() => {
     if (noteState.entityId) {
@@ -438,7 +441,7 @@ export function CrmOpportunityDetail({
                   <p><span className="font-medium text-[#17141a]">Location:</span> {opportunity.location || "-"}</p>
                   <p><span className="font-medium text-[#17141a]">Stage:</span> {formatStageLabel(opportunity.stage)}</p>
                   <p><span className="font-medium text-[#17141a]">Source:</span> {opportunity.source || "-"}</p>
-                  <p><span className="font-medium text-[#17141a]">Quotation:</span> {opportunity.quotationFinished ? "Sent" : "Pending"}</p>
+                  <p><span className="font-medium text-[#17141a]">Quotation:</span> {opportunity.acceptedQuote ? "Accepted · " + opportunity.acceptedQuote : opportunity.quotationFinished ? "Sent" : "Pending"}</p>
                 </div>
               </div>
               <div className="crm-form-subcard rounded-[1.2rem] border border-[#eef0f6] bg-[#fafbfe] p-4">

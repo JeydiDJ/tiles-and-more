@@ -1,7 +1,8 @@
-import { gallery } from "@/data/gallery";
+import { website } from "@/services/website.service";
 import { Container } from "@/components/layout/container";
 
-export function GalleryPreview() {
+export async function GalleryPreview() {
+  const gallery=await website("gallery");
   return (
     <section className="py-16">
       <Container>

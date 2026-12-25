@@ -1,4 +1,4 @@
-import { getAdminRoute } from "@/lib/admin-path";
+import { salesGroups, salesQuery } from "./sales-navigation.mjs";
 
 export const mainNav = [
   { href: "/", label: "Home" },
@@ -15,14 +15,34 @@ export const legalNav = [
   { href: "/terms", label: "Terms" },
 ];
 
-export const adminNav = [
-  { href: getAdminRoute(), label: "Dashboard" },
-  { href: getAdminRoute("/reports"), label: "Reports" },
-  { href: getAdminRoute("/products"), label: "Products" },
-  { href: getAdminRoute("/categories"), label: "Categories" },
-  { href: getAdminRoute("/crm"), label: "CRM" },
-  { href: getAdminRoute("/sales"), label: "Project Sales" },
-  { href: getAdminRoute("/accounting"), label: "Accounting" },
-  { href: getAdminRoute("/calendar"), label: "Calendar" },
-  { href: getAdminRoute("/preferences"), label: "Preferences" },
-];
+export function adminNavigation(base: string, restricted: boolean) {
+  const item = (label: string, path: string, view = "") => ({ label, href: base + path, view });
+  return [
+    {
+      label: "Workspace",
+      items: [
+        item("Dashboard", ""),
+        item("CRM", "/crm"),
+        item("Calendar", "/calendar"),
+        item("Accounting", "/accounting"),
+        item("Reports", "/reports"),
+      ],
+    },
+    ...salesGroups.map((group) => ({
+      label: group.label,
+      items: group.items
+        .filter((v) => !restricted || v.slug !== "branches")
+        .map((v) => item(v.name, "/sales" + salesQuery(v.name), v.slug)),
+    })),
+    {
+      label: "Website",
+      items: [
+        item("Products", "/products"),
+        item("Categories", "/categories"),
+        item("Collections", "/collections"),
+        item("Gallery", "/gallery"),
+      ],
+    },
+    { label: "Settings", items: [item("Preferences", "/preferences")] },
+  ];
+}

@@ -1,3 +1,4 @@
+import { adminSales } from "@/lib/admin-sales";
 import Link from "next/link";
 import { getAdminRoute } from "@/lib/admin-path";
 import { getCrmAccounts, getCrmOpportunities } from "@/services/crm.service";
@@ -90,6 +91,7 @@ export default async function AdminDashboardPage() {
     getCrmOpportunities(),
   ]);
 
+  const sales = await adminSales();
   const recentProducts = products.slice(0, 5);
   const imageCoverageCount = products.filter((product) => product.imageUrl).length;
   const imageCoverageRate = products.length > 0 ? Math.round((imageCoverageCount / products.length) * 100) : 0;
@@ -167,6 +169,7 @@ export default async function AdminDashboardPage() {
 
         <div className="flex flex-wrap gap-2 border-b border-[#edf0f6] px-4 py-3 sm:px-6 lg:px-7">
           <span className="inline-flex items-center rounded-full bg-[#17141a] px-3 py-1.5 text-xs font-medium text-white">Workspace home</span>
+          {sales && <Link className="rounded-full border bg-white px-3 py-1.5 text-xs font-medium text-[var(--brand)]" href={getAdminRoute("/sales?view=follow-ups")}>{sales.data.followups.filter(f=>!f.done).length} open sales follow-ups</Link>}
           <span className="inline-flex items-center rounded-full border border-[#e4e7ef] bg-white px-3 py-1.5 text-xs font-medium text-[#6f6a75]">
             {accounts.length} active accounts
           </span>

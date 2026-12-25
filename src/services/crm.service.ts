@@ -1,3 +1,4 @@
+import { adminSales } from "@/lib/admin-sales";
 import type {
   CrmAccount,
   CrmAccountInput,
@@ -560,7 +561,15 @@ export async function deleteCrmContact(id: string) {
   }
 }
 
-export async function getCrmOpportunities(accountId?: string) {
+async function withSalesStatus(rows: CrmOpportunity[]) {
+  const sales = await adminSales();
+  return rows.map(row => {
+    const code = sales?.accepted.get(row.id);
+    return code ? {...row, acceptedQuote:code, manualQuotationFinished:row.quotationFinished, quotationFinished:true} : row;
+  });
+}
+
+export async function getCrmOpportunities(accountId?: string, includeSales=true) {
   if (!hasSupabaseEnv()) {
     return accountId ? fallbackOpportunities.filter((item) => item.accountId === accountId) : fallbackOpportunities;
   }
@@ -581,7 +590,8 @@ export async function getCrmOpportunities(accountId?: string) {
     throw new Error(error.message);
   }
 
-  return (data ?? []).map((row) => mapOpportunity(row as CrmOpportunityRow));
+  const rows=(data ?? []).map((row) => mapOpportunity(row as CrmOpportunityRow));
+  return includeSales ? withSalesStatus(rows) : rows;
 }
 
 export async function getCrmOpportunityById(id: string) {
@@ -600,7 +610,7 @@ export async function getCrmOpportunityById(id: string) {
     throw new Error(error.message);
   }
 
-  return data ? mapOpportunity(data as CrmOpportunityRow) : null;
+  return data ? (await withSalesStatus([mapOpportunity(data as CrmOpportunityRow)]))[0] : null;
 }
 
 export async function createCrmOpportunity(input: CrmOpportunityInput) {

@@ -142,3 +142,57 @@ test("issued invoices cannot post twice or settle above the gross total", () => 
   entry.amount = 150;
   assert.throws(() => mergeSales(emptySales(), data, "*"), /posting/);
 });
+
+test("preserve legacy cross-branch references but reject new ones", () => {
+  const previous = emptySales();
+  previous.projects = [{ id: "p", branchId: "ph" }];
+  previous.followups = [
+    { id: "f", branchId: "uae", projectId: "p", due: "2026-12-24" },
+  ];
+  const updated = visibleSales(previous, ["uae"]);
+  updated.followups = [{ ...updated.followups[0], title: "Updated" }];
+  assert.equal(
+    mergeSales(previous, updated, ["uae"]).followups[0].projectId,
+    "p",
+  );
+  updated.followups.push({ ...updated.followups[0], id: "new" });
+  assert.throws(() => mergeSales(previous, updated, ["uae"]), /same branch/);
+});
+test("reject issuing a delivery line twice or changing dispatched quantities", () => {
+  const data = emptySales();
+  const date = "2026-12-24",
+    branchId = "ph",
+    productId = "tile",
+    warehouseId = "store";
+  data.products = [{ id: productId, branchId, unit: "sqm" }];
+  data.warehouses = [{ id: warehouseId, branchId }];
+  data.deliveries = [
+    {
+      id: "dr",
+      branchId,
+      date,
+      code: "DR-1",
+      status: "Delivered",
+      lines: [{ id: "line", name: "Tile", productId, unit: "sqm", qty: 2 }],
+    },
+  ];
+  const move = { date, branchId, productId, warehouseId };
+  data.stockMoves = [
+    { ...move, id: "start", type: "Receipt", qty: 20 },
+    {
+      ...move,
+      id: "issue",
+      type: "Issue",
+      qty: 2,
+      reference: "DR-1",
+      deliveryId: "dr",
+      deliveryLine: "line",
+    },
+  ];
+  mergeSales(emptySales(), data, "*");
+  data.stockMoves.push({ ...data.stockMoves[1], id: "repeat" });
+  assert.throws(() => mergeSales(emptySales(), data, "*"), /already issued/);
+  data.stockMoves.pop();
+  data.deliveries[0].lines[0].qty = 3;
+  assert.throws(() => mergeSales(emptySales(), data, "*"), /linked delivery/);
+});

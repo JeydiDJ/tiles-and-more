@@ -1,3 +1,4 @@
+import { website } from "@/services/website.service";
 import { CategoryGrid } from "@/components/catalog/category-grid";
 import { CatalogSearch } from "@/components/product/catalog-search";
 import { createPageMetadata } from "@/lib/seo";
@@ -17,7 +18,7 @@ type CatalogPageProps = {
 };
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
-  const [categories, products] = await Promise.all([getCategories(), getProducts()]);
+  const [categories, products, collections] = await Promise.all([getCategories(), getProducts(),website("collections")]);
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const initialQuery = resolvedSearchParams?.q ?? "";
   const initialBrand = resolvedSearchParams?.brand ?? "all";
@@ -34,6 +35,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </div>
         </div>
         <CategoryGrid categories={categories} />
+        <h2 className="mt-12 text-3xl font-semibold tracking-tight">Collections</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-3">{collections.map(c=><article key={c.id} className="border-t py-5"><h3 className="text-xl font-medium">{c.title}</h3><p className="mt-3">{c.description}</p><p className="mt-2 text-sm text-[var(--muted)]">{c.highlight}</p></article>)}</div>
       </div>
     </section>
   );

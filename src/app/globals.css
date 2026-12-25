@@ -3,6 +3,14 @@
 
 main.sales-open { overflow: hidden; }
 
+.admin-theme-root aside nav a { scroll-margin-block: 2.25rem 0.5rem; }
+html[data-admin-theme="dark"] .admin-theme-root aside nav a[aria-current="page"] {
+  background: #36232c !important;
+}
+html[data-admin-theme="dark"] .admin-theme-root aside nav a:not([aria-current]):hover {
+  background: #252d3a !important;
+}
+
 @media print {
   .admin-theme-root:has(.sales-host), .admin-theme-root:has(.sales-host) > main {
     display: block !important;
